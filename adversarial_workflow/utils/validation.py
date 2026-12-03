@@ -5,6 +5,38 @@ from __future__ import annotations
 import os
 import re
 
+# All recognized verdicts across built-in and custom evaluators
+_ALL_VERDICTS = (
+    "APPROVED|NEEDS_REVISION|REJECTED"  # built-in
+    "|PROCEED|RETHINK"  # architecture-planner
+    "|REVISION_SUGGESTED|RESTRUCTURE_NEEDED"  # architecture-reviewer
+    "|COMPLIANT|MOSTLY_COMPLIANT|NON_COMPLIANT"  # spec-compliance
+    "|PASS|CONCERNS|FAIL"  # code-reviewer
+)
+
+# Ordered by specificity: keyed ``Verdict:`` forms first, bare lines last.
+_VERDICT_PATTERNS = [
+    rf"^\s*Verdict:\s*({_ALL_VERDICTS})\s*$",
+    rf"^\s*\*\*Verdict\*\*:\s*({_ALL_VERDICTS})\s*$",
+    rf"^\s*\*\*Verdict\*\*:\s*\*\*({_ALL_VERDICTS})\*\*\s*$",  # **Verdict**: **FAIL**
+    rf"^\s*[-*]\s+\*\*({_ALL_VERDICTS})\*\*(?::|\s*$)",  # list item verdict line
+    rf"^\s*\*\*({_ALL_VERDICTS})\*\*\s*$",  # bold verdict as full line
+    rf"^({_ALL_VERDICTS})\s*$",  # FAIL (bare line)
+]
+
+
+def extract_verdict(text: str) -> str | None:
+    """Return the verdict an evaluation report states, upper-cased, or None.
+
+    Works on text, so it serves a report held in memory as well as one read
+    from a log file. Supports built-in and custom evaluator verdict names.
+    """
+    for pattern in _VERDICT_PATTERNS:
+        match = re.search(pattern, text, re.MULTILINE | re.IGNORECASE)
+        if match:
+            return match.group(1).upper()
+    return None
+
 
 def validate_evaluation_output(
     log_file_path: str,
@@ -35,30 +67,7 @@ def validate_evaluation_output(
             f"Log file too small ({len(content)} bytes) - evaluation likely failed",
         )
 
-    # Extract verdict — supports built-in and custom evaluator verdict names
-    verdict = None
-    # All recognized verdicts across built-in and custom evaluators
-    all_verdicts = (
-        "APPROVED|NEEDS_REVISION|REJECTED"  # built-in
-        "|PROCEED|RETHINK"  # architecture-planner
-        "|REVISION_SUGGESTED|RESTRUCTURE_NEEDED"  # architecture-reviewer
-        "|COMPLIANT|MOSTLY_COMPLIANT|NON_COMPLIANT"  # spec-compliance
-        "|PASS|CONCERNS|FAIL"  # code-reviewer
-    )
-    verdict_patterns = [
-        rf"^\s*Verdict:\s*({all_verdicts})\s*$",
-        rf"^\s*\*\*Verdict\*\*:\s*({all_verdicts})\s*$",
-        rf"^\s*\*\*Verdict\*\*:\s*\*\*({all_verdicts})\*\*\s*$",  # **Verdict**: **FAIL**
-        rf"^\s*[-*]\s+\*\*({all_verdicts})\*\*(?::|\s*$)",  # list item verdict line
-        rf"^\s*\*\*({all_verdicts})\*\*\s*$",  # bold verdict as full line
-        rf"^({all_verdicts})\s*$",  # FAIL (bare line)
-    ]
-
-    for pattern in verdict_patterns:
-        match = re.search(pattern, content, re.MULTILINE | re.IGNORECASE)
-        if match:
-            verdict = match.group(1).upper()
-            break
+    verdict = extract_verdict(content)
 
     if verdict:
         return True, verdict, f"Valid evaluation with verdict: {verdict}"

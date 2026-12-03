@@ -12,6 +12,13 @@ from .discovery import (
     discover_local_evaluators,
     parse_evaluator_yaml,
 )
+from .evaluation import (
+    EmptyEvaluationError,
+    EvaluationError,
+    EvaluationResult,
+    MissingApiKeyError,
+    evaluate_content,
+)
 from .resolver import ModelResolver, ResolutionError
 from .runner import run_evaluator
 
@@ -43,12 +50,17 @@ def get_all_evaluators() -> dict[str, EvaluatorConfig]:
 
 __all__ = [
     "BUILTIN_EVALUATORS",
+    "EmptyEvaluationError",
+    "EvaluationError",
+    "EvaluationResult",
     "EvaluatorConfig",
     "EvaluatorParseError",
+    "MissingApiKeyError",
     "ModelRequirement",
     "ModelResolver",
     "ResolutionError",
     "discover_local_evaluators",
+    "evaluate_content",
     "get_all_evaluators",
     "parse_evaluator_yaml",
     "run_evaluator",
