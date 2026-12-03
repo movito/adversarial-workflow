@@ -38,7 +38,7 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=3.0",
     "pytest-asyncio>=0.21.0",
-    "ruff>=0.14.7",
+    "ruff==0.14.7",  # exact: must match the ruff-pre-commit rev in .pre-commit-config.yaml
     "tomli>=2.0; python_version < '3.11'",
 ]
 
