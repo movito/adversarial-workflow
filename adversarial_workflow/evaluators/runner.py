@@ -5,10 +5,16 @@ Supports dual-field model specification (ADV-0015):
 - New: model_requirement field (resolved via ModelResolver)
 
 Transport: Uses litellm.completion() for LLM calls (ADV-0065).
+
+This module is the file-based adapter: it reads the input file, writes the
+log file and prints progress. The evaluation itself (prompt, model call,
+verdict) lives in ``evaluation.py`` and takes text, so other callers can
+use it without a file or a project folder.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from datetime import datetime, timezone
@@ -20,7 +26,20 @@ from ..utils.colors import BOLD, GREEN, RED, RESET, YELLOW
 from ..utils.config import load_config
 from ..utils.validation import validate_evaluation_output
 from .config import EvaluatorConfig
+from .evaluation import (
+    PASS_VERDICTS,
+    REJECT_VERDICTS,
+    REVISE_VERDICTS,
+    EmptyEvaluationError,
+    MissingApiKeyError,
+    complete_evaluation,
+    evaluate_content,
+)
 from .resolver import ModelResolver, ResolutionError
+
+# Inputs longer than this need a deliberate yes: an interactive confirmation
+# in file mode, ADVERSARIAL_UNATTENDED=1 in pipe mode.
+_CONFIRM_LINE_LIMIT = 700
 
 
 def _normalize_output_suffix(output_suffix: str) -> str:
@@ -78,7 +97,7 @@ def run_evaluator(config: EvaluatorConfig, file_path: str, timeout: int = 180) -
     line_count, estimated_tokens = _check_file_size(file_path)
     if line_count > 500 or estimated_tokens > 20000:
         _warn_large_file(line_count, estimated_tokens)
-        if line_count > 700 and not _confirm_continue():
+        if line_count > _CONFIRM_LINE_LIMIT and not _confirm_continue():
             print("Evaluation cancelled.")
             return 0
 
@@ -117,33 +136,23 @@ def _run_custom_evaluator(
     # Read input file
     file_content = Path(file_path).read_text(encoding="utf-8")
 
-    # Build full prompt
-    full_prompt = f"""{config.prompt}
-
----
-
-## Document to Evaluate
-
-**File**: {file_path}
-
-{file_content}
-"""
-
     prefix = config.log_prefix or config.name.upper()
 
     try:
         print(f"{prefix}: Using model {resolved_model}")
 
-        # Call LiteLLM completion API
-        response = litellm.completion(
-            model=resolved_model,
-            messages=[{"role": "user", "content": full_prompt}],
-            timeout=timeout,
-        )
-
-        # Extract response content
-        output = response.choices[0].message.content
-        if output is None:
+        # The evaluation itself is text-in, verdict-out (evaluation.py).
+        # An empty response still gets its log written below, where the
+        # size check fails it: a review that produced nothing never passes.
+        try:
+            output = complete_evaluation(
+                config,
+                file_content,
+                model=resolved_model,
+                source=file_path,
+                timeout=timeout,
+            ).report
+        except EmptyEvaluationError:
             output = ""
             print(f"{YELLOW}Warning: Model returned empty response{RESET}")
 
@@ -188,9 +197,105 @@ def _run_custom_evaluator(
         return 1
 
 
-_PASS_VERDICTS = {"APPROVED", "PROCEED", "COMPLIANT", "PASS"}
-_REVISE_VERDICTS = {"NEEDS_REVISION", "REVISION_SUGGESTED", "MOSTLY_COMPLIANT", "CONCERNS"}
-_REJECT_VERDICTS = {"REJECTED", "RETHINK", "RESTRUCTURE_NEEDED", "NON_COMPLIANT", "FAIL"}
+def report_pipe_error(code: str, message: str, *, json_output: bool) -> int:
+    """Report a pipe-mode failure and return exit code 1.
+
+    The message goes to stderr. With ``json_output`` stdout also gets one
+    ``{"error": {...}}`` object, so a caller parsing stdout can never
+    mistake a failure for a result. ``code`` is a stable identifier.
+    """
+    print(f"Error: {message}", file=sys.stderr)
+    if json_output:
+        json.dump({"error": {"code": code, "message": message}}, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+    return 1
+
+
+def run_evaluator_on_text(
+    config: EvaluatorConfig,
+    content: str,
+    *,
+    source: str,
+    timeout: int = 180,
+    json_output: bool = False,
+) -> int:
+    """Pipe mode: evaluate text and write the result to stdout.
+
+    Needs no project folder and writes nothing to disk. stdout carries the
+    report (or, with ``json_output``, the whole result as JSON); the verdict
+    summary and any error message go to stderr.
+
+    The exit code says whether the evaluation ran, never what it concluded:
+    0 means a result is on stdout, whatever its verdict; 1 means there is no
+    result. The verdict is data in the output.
+
+    Args:
+        config: Evaluator configuration
+        content: Text to evaluate
+        source: Label for the content (a path, an issue ID, "<stdin>")
+        timeout: Timeout in seconds (default: 180)
+        json_output: Print the result as JSON instead of the bare report
+
+    Returns:
+        0 when the evaluation produced a result, 1 otherwise
+    """
+    if not content.strip():
+        return report_pipe_error("input_empty", "No content to evaluate", json_output=json_output)
+
+    # Pipe mode cannot ask, so a large input needs the explicit opt-in and a
+    # refusal is a failure (exit 1), never a silent success.
+    line_count = len(content.splitlines())
+    if line_count > _CONFIRM_LINE_LIMIT and os.environ.get("ADVERSARIAL_UNATTENDED") != "1":
+        return report_pipe_error(
+            "input_too_large",
+            f"Input is {line_count:,} lines (limit {_CONFIRM_LINE_LIMIT}). "
+            "Set ADVERSARIAL_UNATTENDED=1 to evaluate large inputs in pipe mode.",
+            json_output=json_output,
+        )
+
+    try:
+        result = evaluate_content(config, content, source=source, timeout=timeout)
+    except ResolutionError as e:
+        return report_pipe_error("model_resolution", str(e), json_output=json_output)
+    except MissingApiKeyError as e:
+        return report_pipe_error(
+            "missing_api_key",
+            f"{e.env_var} not set. Set it in .env or export {e.env_var}=your-key",
+            json_output=json_output,
+        )
+    except EmptyEvaluationError as e:
+        return report_pipe_error("empty_response", str(e), json_output=json_output)
+    except litellm.RateLimitError:
+        return report_pipe_error("rate_limit", "API rate limit exceeded", json_output=json_output)
+    except litellm.AuthenticationError:
+        return report_pipe_error(
+            "authentication",
+            f"Invalid API key for evaluator '{config.name}'",
+            json_output=json_output,
+        )
+    except litellm.Timeout:
+        return report_pipe_error(
+            "timeout", f"Evaluation timed out (>{timeout}s)", json_output=json_output
+        )
+    except Exception as e:
+        return report_pipe_error("llm_error", f"LLM call failed: {e}", json_output=json_output)
+
+    if json_output:
+        json.dump(result.to_dict(), sys.stdout, indent=2)
+        sys.stdout.write("\n")
+    else:
+        sys.stdout.write(result.report)
+        if not result.report.endswith("\n"):
+            sys.stdout.write("\n")
+        verdict = result.verdict or "not detected"
+        print(f"Verdict: {verdict} ({result.outcome})", file=sys.stderr)
+    return 0
+
+
+# One definition of the verdict sets, shared with the text-in core.
+_PASS_VERDICTS = PASS_VERDICTS
+_REVISE_VERDICTS = REVISE_VERDICTS
+_REJECT_VERDICTS = REJECT_VERDICTS
 
 
 def _report_verdict(verdict: str | None, log_file: Path, config: EvaluatorConfig) -> int:

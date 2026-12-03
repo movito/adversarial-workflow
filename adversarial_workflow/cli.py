@@ -2527,6 +2527,132 @@ def check_citations(
     return 0
 
 
+def _select_evaluator(args):
+    """Return the evaluator config for an evaluator command, or None on error.
+
+    Honours --evaluator on the evaluate command. Prints its own error.
+    """
+    from adversarial_workflow.evaluators import discover_local_evaluators
+
+    # Default to the command's evaluator config
+    config_to_use = args.evaluator_config
+
+    # Check if --evaluator flag was specified (only on evaluate command)
+    evaluator_override = getattr(args, "evaluator", None)
+    if evaluator_override:
+        local_evaluators = discover_local_evaluators()
+
+        if not local_evaluators:
+            print(f"{RED}Error: No evaluators installed.{RESET}")
+            print("Install evaluators with: adversarial library install <name>")
+            return None
+
+        if evaluator_override not in local_evaluators:
+            print(f"{RED}Error: Evaluator '{evaluator_override}' not found.{RESET}")
+            print()
+            print("Available evaluators:")
+            # Show unique evaluators (avoid duplicates from aliases)
+            seen = set()
+            for _, cfg in sorted(local_evaluators.items()):
+                if id(cfg) not in seen:
+                    print(f"  {cfg.name}")
+                    if cfg.aliases:
+                        print(f"    aliases: {', '.join(cfg.aliases)}")
+                    seen.add(id(cfg))
+            return None
+
+        config_to_use = local_evaluators[evaluator_override]
+        print(f"Using evaluator: {config_to_use.name}")
+
+    return config_to_use
+
+
+def _select_timeout(args, config_to_use):
+    """Return the timeout in seconds for an evaluator run, or None on error.
+
+    Precedence: CLI flag > YAML config > default (180s). Prints the choice.
+    """
+    if args.timeout is not None:
+        timeout = args.timeout
+        source = "CLI override"
+    elif config_to_use.timeout != 180:
+        timeout = config_to_use.timeout
+        source = "evaluator config"
+    else:
+        timeout = config_to_use.timeout  # 180 (default)
+        source = "default"
+
+    # Validate CLI timeout (consistent with YAML validation)
+    if timeout <= 0:
+        print(f"{RED}Error: Timeout must be positive (> 0), got {timeout}{RESET}")
+        return None
+    if timeout > 600:
+        print(
+            f"{YELLOW}Warning: Timeout {timeout}s exceeds maximum (600s), clamping to 600s{RESET}"
+        )
+        timeout = 600
+
+    # Log actual timeout and source
+    print(f"Using timeout: {timeout}s ({source})")
+    return timeout
+
+
+def _run_evaluator_pipe_mode(args) -> int:
+    """Run an evaluator in pipe mode: text in, result on stdout, nothing on disk.
+
+    stdout carries only the result (or, with --json, one error object), so
+    every progress line the classic path prints is sent to stderr here.
+    """
+    import contextlib
+    import io
+    import re
+
+    from adversarial_workflow.evaluators.runner import report_pipe_error, run_evaluator_on_text
+
+    json_output = args.json
+
+    if getattr(args, "check_citations", False):
+        return report_pipe_error(
+            "unsupported_option",
+            "--check-citations is not available in pipe mode; run it on a file without --json",
+            json_output=json_output,
+        )
+
+    progress = io.StringIO()
+    with contextlib.redirect_stdout(progress):
+        config_to_use = _select_evaluator(args)
+        timeout = _select_timeout(args, config_to_use) if config_to_use is not None else None
+    sys.stderr.write(progress.getvalue())
+    if config_to_use is None or timeout is None:
+        plain = re.sub(r"\x1b\[[0-9;]*m", "", progress.getvalue()).strip()
+        return report_pipe_error("invalid_arguments", plain, json_output=json_output)
+
+    if args.file == "-":
+        content = sys.stdin.read()
+        source = args.source or "<stdin>"
+    else:
+        path = Path(args.file)
+        if not path.is_file():
+            return report_pipe_error(
+                "file_not_found", f"File not found: {args.file}", json_output=json_output
+            )
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            return report_pipe_error(
+                "file_unreadable", f"Could not read {args.file}: {e}", json_output=json_output
+            )
+        source = args.source or args.file
+
+    return run_evaluator_on_text(
+        config_to_use,
+        content,
+        source=source,
+        timeout=timeout,
+        json_output=json_output,
+    )
+
+
 def main():
     """Main CLI entry point."""
     import logging
@@ -2551,7 +2677,6 @@ def main():
 
     from adversarial_workflow.evaluators import (
         BUILTIN_EVALUATORS,
-        discover_local_evaluators,
         get_all_evaluators,
         run_evaluator,
     )
@@ -2843,13 +2968,24 @@ For more information: https://github.com/movito/adversarial-workflow
             help=_evaluator_help(config),
             aliases=aliases,
         )
-        eval_parser.add_argument("file", help="File to evaluate")
+        eval_parser.add_argument("file", help="File to evaluate, or - to read text from stdin")
         eval_parser.add_argument(
             "--timeout",
             "-t",
             type=int,
             default=None,
             help="Timeout in seconds (default: from evaluator config or 180, max: 600)",
+        )
+        eval_parser.add_argument(
+            "--json",
+            action="store_true",
+            help="Pipe mode: print the result as JSON on stdout, write no log file",
+        )
+        eval_parser.add_argument(
+            "--source",
+            metavar="LABEL",
+            default=None,
+            help="Pipe mode: label for the content, e.g. an issue ID (default: the path or <stdin>)",
         )
         eval_parser.add_argument(
             "--check-citations",
@@ -2881,35 +3017,17 @@ For more information: https://github.com/movito/adversarial-workflow
 
     # Check for evaluator command first (has evaluator_config attribute)
     if hasattr(args, "evaluator_config"):
-        # Default to the command's evaluator config
-        config_to_use = args.evaluator_config
+        # Pipe mode: text in (stdin or a file), result on stdout, nothing on disk.
+        if args.file == "-" or args.json:
+            return _run_evaluator_pipe_mode(args)
 
-        # Check if --evaluator flag was specified (only on evaluate command)
-        evaluator_override = getattr(args, "evaluator", None)
-        if evaluator_override:
-            local_evaluators = discover_local_evaluators()
+        if args.source is not None:
+            print(f"{RED}Error: --source only applies in pipe mode (use - or --json){RESET}")
+            return 1
 
-            if not local_evaluators:
-                print(f"{RED}Error: No evaluators installed.{RESET}")
-                print("Install evaluators with: adversarial library install <name>")
-                return 1
-
-            if evaluator_override not in local_evaluators:
-                print(f"{RED}Error: Evaluator '{evaluator_override}' not found.{RESET}")
-                print()
-                print("Available evaluators:")
-                # Show unique evaluators (avoid duplicates from aliases)
-                seen = set()
-                for _, cfg in sorted(local_evaluators.items()):
-                    if id(cfg) not in seen:
-                        print(f"  {cfg.name}")
-                        if cfg.aliases:
-                            print(f"    aliases: {', '.join(cfg.aliases)}")
-                        seen.add(id(cfg))
-                return 1
-
-            config_to_use = local_evaluators[evaluator_override]
-            print(f"Using evaluator: {config_to_use.name}")
+        config_to_use = _select_evaluator(args)
+        if config_to_use is None:
+            return 1
 
         if _refuse_superseded_evaluator(
             config_to_use,
@@ -2919,29 +3037,9 @@ For more information: https://github.com/movito/adversarial-workflow
         ):
             return 1
 
-        # Determine timeout: CLI flag > YAML config > default (180s)
-        if args.timeout is not None:
-            timeout = args.timeout
-            source = "CLI override"
-        elif config_to_use.timeout != 180:
-            timeout = config_to_use.timeout
-            source = "evaluator config"
-        else:
-            timeout = config_to_use.timeout  # 180 (default)
-            source = "default"
-
-        # Validate CLI timeout (consistent with YAML validation)
-        if timeout <= 0:
-            print(f"{RED}Error: Timeout must be positive (> 0), got {timeout}{RESET}")
+        timeout = _select_timeout(args, config_to_use)
+        if timeout is None:
             return 1
-        if timeout > 600:
-            print(
-                f"{YELLOW}Warning: Timeout {timeout}s exceeds maximum (600s), clamping to 600s{RESET}"
-            )
-            timeout = 600
-
-        # Log actual timeout and source
-        print(f"Using timeout: {timeout}s ({source})")
 
         # Check citations first if requested (read-only, doesn't modify file)
         if getattr(args, "check_citations", False):
