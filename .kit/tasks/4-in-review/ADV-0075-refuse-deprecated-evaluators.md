@@ -1,6 +1,6 @@
 # ADV-0075: Refuse deprecated evaluators and name the replacement
 
-**Status**: In Progress
+**Status**: In Review
 **Priority**: high
 **Assigned To**: unassigned
 **Estimated Effort**: 2-4 hours (apply patch, PR, bot rounds, live check)
@@ -99,6 +99,16 @@ Merging the PR to `main` is allowed before steps 1-3; publishing to PyPI is not.
 | Apply patch, local checks | 0.5 hours | [ ] |
 | PR + bot rounds | 1-3 hours | [ ] |
 | Live verification | 0.5 hours | [ ] |
+
+## Review
+
+- **PR**: https://github.com/movito/adversarial-workflow/pull/83
+- **Review Starter**: `.kit/context/ADV-0075-REVIEW-STARTER.md`
+- **Bot reviews**: BugBot pass, CodeRabbit 2+1 findings fixed and resolved
+- **CI**: ruff format fails (ruff version mismatch — needs PR #81 merge + rebase)
+- **Commits**: 4 (1 feat + 3 fixes from bot review)
+- **Tests**: 700 passing, 53 new lifecycle tests
+- **Blocking**: Fredrik decisions on `retired` refusal and exit code 1
 
 ---
 
