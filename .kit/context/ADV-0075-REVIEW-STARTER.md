@@ -44,10 +44,10 @@ an "Unknown fields" warning and ran the evaluator on its old model. Now:
 
 3. **`env_without_keys` fixture** in tests: Blanks API keys to empty strings (not removed) so `load_dotenv(override=False)` cannot restore them from a developer `.env`.
 
-## Decisions for Fredrik
+## Decisions (confirmed 2026-12-04)
 
-- [ ] `retired` is refused (same as `deprecated`) — currently implemented, but flag in task spec
-- [ ] Exit code is 1 for refusal — #74 on exit-code overloading is still open
+- [x] `retired` is refused (same as `deprecated`) — **Yes**
+- [ ] Exit code 1 for refusal — **Ships as-is**; revisit when #74 lands
 
 ## CI Status
 

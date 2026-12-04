@@ -52,10 +52,10 @@ implementer must re-run them after `git am`.
 
 - Refuse, never auto-route (issue #78; planner ruling 2026-09-14 per handoff).
 
-## Decisions required from Fredrik
+## Decisions from Fredrik (2026-12-04)
 
-- [ ] `retired` is refused as well as `deprecated`
-- [ ] The refusal exits 1, like its neighbours (#74 on exit-code overloading is still open)
+- [x] `retired` is refused as well as `deprecated` — **Yes** (confirmed)
+- [ ] The refusal exits 1 — **Wait for #74** (exit-code overloading still open; ship as-is for now, revisit when #74 lands)
 
 ## Release Gate (do NOT release early)
 
@@ -108,7 +108,7 @@ Merging the PR to `main` is allowed before steps 1-3; publishing to PyPI is not.
 - **CI**: ✅ All green (rebased onto main after PR #81 merged)
 - **Commits**: 5 (1 feat + 3 fixes from bot review + 1 chore)
 - **Tests**: 700 passing, 53 new lifecycle tests
-- **Blocking**: Fredrik decisions on `retired` refusal and exit code 1
+- **Decisions**: `retired` confirmed, exit code 1 ships as-is (revisit in #74)
 
 ---
 
