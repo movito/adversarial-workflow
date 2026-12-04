@@ -1,6 +1,6 @@
 # ADV-0075: Refuse deprecated evaluators and name the replacement
 
-**Status**: Todo
+**Status**: In Progress
 **Priority**: high
 **Assigned To**: unassigned
 **Estimated Effort**: 2-4 hours (apply patch, PR, bot rounds, live check)

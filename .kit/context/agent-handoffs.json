@@ -1,19 +1,20 @@
 {
   "project": "adversarial-workflow",
   "description": "Multi-stage AI code review system - PyPI package",
-  "last_updated": "2026-04-19",
+  "last_updated": "2026-12-04",
   "agents": {
     "planner": {
-      "status": "idle",
-      "current_task": null,
-      "brief_note": "v1.0.0 + v1.0.1 released to PyPI and GitHub. All releases complete.",
-      "details_link": null
+      "status": "handoff_ready",
+      "current_task": "ADV-0075",
+      "brief_note": "Handoff prepared for feature-developer-v5. Also shepherding ADV-0073 (PR #81) and ADV-0074 (PR #82, draft).",
+      "details_link": ".kit/tasks/3-in-progress/ADV-0075-refuse-deprecated-evaluators.md",
+      "handoff_file": ".kit/context/ADV-0075-HANDOFF-feature-developer.md"
     },
     "feature-developer-v5": {
-      "status": "idle",
-      "current_task": null,
-      "brief_note": "ADV-0072 was last task delivered (PR #68). No active work.",
-      "details_link": ".kit/context/retros/ADV-0072-retro.md"
+      "status": "assigned",
+      "current_task": "ADV-0075",
+      "brief_note": "Apply patch, open PR, bot loop. Worktree: ../adversarial-workflow-worktrees/ADV-0075, branch feature/ADV-0075-refuse-deprecated-evaluators. Not yet launched.",
+      "details_link": ".kit/context/ADV-0075-HANDOFF-feature-developer.md"
     }
   },
   "recent_completions": [
@@ -29,6 +30,10 @@
     "ADV-0065: Replace Aider with LiteLLM - PR #60 merged (2026-04-10)"
   ],
   "pending_tasks": [
+    "ADV-0073: Pin ruff to the pre-commit version - PR #81 (in review, awaiting merge)",
+    "ADV-0074: Text-in evaluation core and pipe mode - PR #82 draft (in progress, awaiting 3 decisions)",
+    "ADV-0075: Refuse deprecated evaluators (in progress, handoff ready; release-gated)",
+    "ADV-0076: Pipe-mode deprecation guard (backlog, depends on ADV-0074 + ADV-0075)",
     "ADV-0062: Sanity architecture evaluation (todo)",
     "ADV-0034: CLI library test coverage (backlog)",
     "ADV-0036: Library module test coverage (backlog)",
