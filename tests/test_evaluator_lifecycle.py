@@ -200,12 +200,25 @@ def env_without_keys():
 
     Keys are set to empty strings rather than removed so that
     ``load_dotenv(override=False)`` — the CLI default — cannot
-    restore them from a developer ``.env`` file.
+    restore them from a developer ``.env`` file.  Common provider
+    key names are blanked explicitly in case they exist only in
+    ``.env`` and not in the parent process environment.
     """
     env = dict(os.environ)
     for key in list(env):
         if key.endswith("_API_KEY"):
             env[key] = ""
+    # Blank common provider keys that may exist only in .env, not in
+    # the parent env — load_dotenv(override=False) skips keys already set.
+    for key in (
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY",
+        "MISTRAL_API_KEY",
+        "COHERE_API_KEY",
+    ):
+        env[key] = ""
     env["NO_COLOR"] = "1"
     return env
 
