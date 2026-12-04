@@ -196,8 +196,16 @@ def project(tmp_path):
 
 @pytest.fixture
 def env_without_keys():
-    """Environment with no provider keys, so nothing can reach a provider."""
-    env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
+    """Environment with no provider keys, so nothing can reach a provider.
+
+    Keys are set to empty strings rather than removed so that
+    ``load_dotenv(override=False)`` — the CLI default — cannot
+    restore them from a developer ``.env`` file.
+    """
+    env = dict(os.environ)
+    for key in list(env):
+        if key.endswith("_API_KEY"):
+            env[key] = ""
     env["NO_COLOR"] = "1"
     return env
 
@@ -318,7 +326,7 @@ class TestRefusalInProcess:
         )
         out = capsys.readouterr().out
         assert refused is True
-        assert "adversarial new-review docs/a b.md" in out
+        assert "adversarial new-review 'docs/a b.md'" in out
         assert "not installed" not in out
 
     def test_refuses_with_missing_replacement(self, capsys):

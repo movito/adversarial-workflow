@@ -2358,6 +2358,8 @@ def _refuse_superseded_evaluator(config, file_arg: str, allow: bool, known_names
     Returns:
         True when the evaluator must not run.
     """
+    import shlex
+
     from adversarial_workflow.evaluators.lifecycle import is_superseded, supersession_summary
 
     if not is_superseded(config):
@@ -2372,8 +2374,9 @@ def _refuse_superseded_evaluator(config, file_arg: str, allow: bool, known_names
 
     print(f"{RED}Error: {summary}.{RESET}")
     replacement = config.replaced_by
+    quoted_file = shlex.quote(file_arg)
     if replacement and replacement in known_names:
-        print(f"   Run instead: adversarial {replacement} {file_arg}")
+        print(f"   Run instead: adversarial {replacement} {quoted_file}")
     elif replacement:
         print(f"   '{replacement}' is not installed in this project.")
         print("   Find it with: adversarial library list")
