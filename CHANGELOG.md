@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Deprecated and retired evaluators no longer run silently** — an evaluator whose `evaluator.yml` says `status: deprecated` (or `retired`) is refused with exit 1 and a pointer to `replaced_by`. Add `--allow-deprecated` to run it anyway, for example to reproduce an old review. Before this, the CLI discarded the lifecycle fields and ran the evaluator on its superseded model (#77, #78).
+
+### Added
+- **Lifecycle fields in `evaluator.yml`** — `status`, `deprecated_at`, `replaced_by`, `released` and `replaces` are parsed into `EvaluatorConfig`. They no longer trigger the `Unknown fields in evaluator.yml` warning on every command (#70).
+- **`--allow-deprecated`** on every evaluator command.
+- **Lifecycle markers** — `list-evaluators` shows `[deprecated → <replacement>]` and `[preview]`; `--help` flags deprecated commands.
+
 ## [1.0.1] - 2026-04-17
 
 ### Changed
