@@ -105,8 +105,8 @@ Merging the PR to `main` is allowed before steps 1-3; publishing to PyPI is not.
 - **PR**: https://github.com/movito/adversarial-workflow/pull/83
 - **Review Starter**: `.kit/context/ADV-0075-REVIEW-STARTER.md`
 - **Bot reviews**: BugBot pass, CodeRabbit 2+1 findings fixed and resolved
-- **CI**: ruff format fails (ruff version mismatch — needs PR #81 merge + rebase)
-- **Commits**: 4 (1 feat + 3 fixes from bot review)
+- **CI**: ✅ All green (rebased onto main after PR #81 merged)
+- **Commits**: 5 (1 feat + 3 fixes from bot review + 1 chore)
 - **Tests**: 700 passing, 53 new lifecycle tests
 - **Blocking**: Fredrik decisions on `retired` refusal and exit code 1
 

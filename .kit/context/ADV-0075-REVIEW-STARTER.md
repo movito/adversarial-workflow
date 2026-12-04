@@ -28,12 +28,13 @@ an "Unknown fields" warning and ran the evaluator on its old model. Now:
 | `CHANGELOG.md` | +8 | Unreleased section |
 | `README.md` | +21 | Lifecycle fields table and "Deprecated Evaluators" section |
 
-## Commits (4)
+## Commits (5)
 
-1. `9e8c3ce` **feat**: refuse deprecated evaluators and name the replacement (the patch)
-2. `229dbcc` **fix(tests)**: make lifecycle subprocess tests robust against LiteLLM key resolution
-3. `ba5bf64` **fix**: quote filenames in replacement command and harden env_without_keys
-4. `57c69cf` **fix(tests)**: blank common provider keys explicitly in env_without_keys
+1. `4d268d9` **feat**: refuse deprecated evaluators and name the replacement (the patch)
+2. `a9699d6` **fix(tests)**: make lifecycle subprocess tests robust against LiteLLM key resolution
+3. `6f824ff` **fix**: quote filenames in replacement command and harden env_without_keys
+4. `51c4de6` **fix(tests)**: blank common provider keys explicitly in env_without_keys
+5. `353b22f` **chore**: move ADV-0075 to in-review, add review starter
 
 ## Review focus areas
 
@@ -48,9 +49,9 @@ an "Unknown fields" warning and ran the evaluator on its old model. Now:
 - [ ] `retired` is refused (same as `deprecated`) — currently implemented, but flag in task spec
 - [ ] Exit code is 1 for refusal — #74 on exit-code overloading is still open
 
-## Known issue
+## CI Status
 
-- **CI ruff format fails**: CI gets ruff 0.17.6 (unpinned), which formats differently from local 0.15.5. PR #81 pins to 0.14.7 but hasn't merged yet. After #81 merges, rebase this branch.
+- ✅ All CI checks green (PR #81 merged, branch rebased onto main)
 
 ## NOT released
 
