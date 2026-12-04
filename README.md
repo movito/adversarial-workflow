@@ -473,6 +473,45 @@ adversarial validate "pytest"           # Phase 4: Validate with tests
 adversarial list-evaluators             # List all available evaluators
 ```
 
+## Pipe Mode: Text In, Verdict Out
+
+Every evaluator command can also read text instead of a file, with no project
+folder and no log file. Use it to evaluate content that lives elsewhere, such
+as an issue description, from a script, CI job or another tool.
+
+```bash
+# Read from stdin, print the report on stdout
+cat spec.md | adversarial arch-review-fast -
+
+# Print the whole result as JSON
+cat spec.md | adversarial arch-review-fast - --json --source LIN-42
+
+# Evaluate a file the same way: JSON on stdout, no log written
+adversarial arch-review-fast spec.md --json
+```
+
+The JSON result carries `evaluator`, `model`, `source`, `verdict`, `outcome`
+(`pass`, `revise`, `reject` or `unknown`), `report` and `generated_at`.
+
+Pipe mode differs from file mode in three ways:
+
+- **Exit code**: `0` means the evaluation ran and a result is on stdout,
+  whatever its verdict. `1` means there is no result. The verdict is data in
+  the output, not the exit code.
+- **Failures**: with `--json`, a failure prints one `{"error": {"code",
+  "message"}}` object on stdout, so a failure can never be read as a result.
+- **Large inputs**: pipe mode cannot ask for confirmation. Inputs over 700
+  lines are refused unless `ADVERSARIAL_UNATTENDED=1` is set.
+
+The same core is available from Python:
+
+```python
+from adversarial_workflow.evaluators import evaluate_content, get_all_evaluators
+
+result = evaluate_content(get_all_evaluators()["evaluate"], spec_text, source="LIN-42")
+print(result.verdict, result.outcome)
+```
+
 ## Evaluator Library
 
 Browse and install pre-configured evaluators from the community [adversarial-evaluator-library](https://github.com/movito/adversarial-evaluator-library).

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Pipe mode** — every evaluator command accepts `-` to read text from stdin and `--json` to print the result as JSON. Needs no project folder and writes no log file. The exit code reports whether the evaluation ran; the verdict is data in the output. `--source LABEL` names the content.
+- **Text-in evaluation core** — `evaluate_content(config, content)` returns an `EvaluationResult` (verdict, outcome, report) without touching files or stdout, for callers other than the file-based CLI.
+- **`extract_verdict(text)`** — verdict extraction from a string; the log-file validator now wraps it.
+
+### Changed
+- **Runner split** — `runner.py` is the file adapter (read input, write log, print); the prompt, model call and verdict live in `evaluators/evaluation.py`. File-mode behaviour and exit codes are unchanged.
+
 ## [1.0.1] - 2026-04-17
 
 ### Changed
