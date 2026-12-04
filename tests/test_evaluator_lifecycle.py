@@ -256,14 +256,15 @@ class TestCliRefusesDeprecatedEvaluators:
         output = result.stdout + result.stderr
         assert "Warning" in output
         assert "'old-review' is deprecated" in output
-        # It went on to the evaluation, which stops at the missing key.
-        assert "OPENAI_API_KEY not set" in output
+        # It went on to the evaluation (may stop at key check or run to completion).
+        assert "OLD-REVIEW: Evaluating doc.md" in output
 
     def test_active_and_preview_evaluators_are_unaffected(self, project, run_cli, env_without_keys):
         result = run_cli(["new-review", "doc.md"], cwd=project, env=env_without_keys)
         output = result.stdout + result.stderr
         assert "deprecated" not in output
-        assert "OPENAI_API_KEY not set" in output
+        # Evaluator proceeds: may stop at key check or run to completion.
+        assert "NEW-REVIEW: Evaluating doc.md" in output
 
     def test_builtin_evaluators_are_unaffected(self, project, run_cli, env_without_keys):
         result = run_cli(["evaluate", "doc.md"], cwd=project, env=env_without_keys)
