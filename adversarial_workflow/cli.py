@@ -2342,12 +2342,60 @@ def _lifecycle_marker(config) -> str:
     return ""
 
 
+def _supersession_notice(
+    config, args_after_name: list[str], known_names: set[str]
+) -> tuple[str, list[str]] | None:
+    """What to tell the caller about a deprecated or retired evaluator.
+
+    The single source of the refusal text for file mode and pipe mode.
+
+    Args:
+        config: The evaluator about to run.
+        args_after_name: Arguments for the suggested command, as typed after
+            the evaluator name (the file argument, plus ``--json`` in pipe mode).
+        known_names: Names of the evaluators available in this project.
+
+    Returns:
+        None when the evaluator is runnable. Otherwise ``(summary, hints)``:
+        the clause saying what happened, and the plain lines that follow it.
+    """
+    import shlex
+
+    from adversarial_workflow.evaluators.lifecycle import is_superseded, supersession_summary
+
+    if not is_superseded(config):
+        return None
+
+    hints = []
+    replacement = config.replaced_by
+    if replacement and replacement in known_names:
+        suggested = " ".join(shlex.quote(arg) for arg in args_after_name)
+        hints.append(f"Run instead: adversarial {replacement} {suggested}")
+    elif replacement:
+        hints.append(f"'{replacement}' is not installed in this project.")
+        hints.append("Find it with: adversarial library list")
+        hints.append(f"Install it with: adversarial library install <provider>/{replacement}")
+    hints.append("To run this one anyway, for example to reproduce an old review:")
+    hints.append("add --allow-deprecated")
+    return supersession_summary(config), hints
+
+
+def _print_supersession_warning(summary: str) -> None:
+    """Warn that a superseded evaluator runs because --allow-deprecated was given."""
+    print(f"{YELLOW}Warning: {summary}.{RESET}")
+    print("   Running it anyway because --allow-deprecated was given.")
+    print()
+
+
 def _refuse_superseded_evaluator(config, file_arg: str, allow: bool, known_names: set[str]) -> bool:
     """Stop a deprecated or retired evaluator from running unnoticed.
 
     A superseded evaluator still works until its model is shut down, so
     nothing else tells the caller that the review ran on an old model.
     Refusing makes every call site switch to the replacement once.
+
+    File mode only: prints to stdout. Pipe mode uses ``_supersession_notice``
+    directly and reports through ``report_pipe_error``.
 
     Args:
         config: The evaluator about to run.
@@ -2358,31 +2406,18 @@ def _refuse_superseded_evaluator(config, file_arg: str, allow: bool, known_names
     Returns:
         True when the evaluator must not run.
     """
-    import shlex
-
-    from adversarial_workflow.evaluators.lifecycle import is_superseded, supersession_summary
-
-    if not is_superseded(config):
+    notice = _supersession_notice(config, [file_arg], known_names)
+    if notice is None:
         return False
 
-    summary = supersession_summary(config)
+    summary, hints = notice
     if allow:
-        print(f"{YELLOW}Warning: {summary}.{RESET}")
-        print("   Running it anyway because --allow-deprecated was given.")
-        print()
+        _print_supersession_warning(summary)
         return False
 
     print(f"{RED}Error: {summary}.{RESET}")
-    replacement = config.replaced_by
-    quoted_file = shlex.quote(file_arg)
-    if replacement and replacement in known_names:
-        print(f"   Run instead: adversarial {replacement} {quoted_file}")
-    elif replacement:
-        print(f"   '{replacement}' is not installed in this project.")
-        print("   Find it with: adversarial library list")
-        print(f"   Install it with: adversarial library install <provider>/{replacement}")
-    print("   To run this one anyway, for example to reproduce an old review:")
-    print("   add --allow-deprecated")
+    for hint in hints:
+        print(f"   {hint}")
     return True
 
 
@@ -2597,11 +2632,16 @@ def _select_timeout(args, config_to_use):
     return timeout
 
 
-def _run_evaluator_pipe_mode(args) -> int:
+def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
     """Run an evaluator in pipe mode: text in, result on stdout, nothing on disk.
 
     stdout carries only the result (or, with --json, one error object), so
     every progress line the classic path prints is sent to stderr here.
+
+    A deprecated or retired evaluator is refused (``deprecated_evaluator``)
+    before stdin is read and before any model call, unless
+    --allow-deprecated was given. ``known_names`` are the evaluators
+    available in this project, for the suggested replacement command.
     """
     import contextlib
     import io
@@ -2619,10 +2659,28 @@ def _run_evaluator_pipe_mode(args) -> int:
         )
 
     progress = io.StringIO()
+    notice = None
     with contextlib.redirect_stdout(progress):
         config_to_use = _select_evaluator(args)
-        timeout = _select_timeout(args, config_to_use) if config_to_use is not None else None
+        if config_to_use is not None:
+            suggested_args = [args.file, "--json"] if json_output else [args.file]
+            notice = _supersession_notice(config_to_use, suggested_args, known_names)
+        refused = notice is not None and not getattr(args, "allow_deprecated", False)
+        if notice is not None and not refused:
+            _print_supersession_warning(notice[0])
+        timeout = (
+            _select_timeout(args, config_to_use)
+            if config_to_use is not None and not refused
+            else None
+        )
     sys.stderr.write(progress.getvalue())
+    if refused:
+        summary, hints = notice
+        return report_pipe_error(
+            "deprecated_evaluator",
+            "\n".join([f"{summary}.", *hints]),
+            json_output=json_output,
+        )
     if config_to_use is None or timeout is None:
         plain = re.sub(r"\x1b\[[0-9;]*m", "", progress.getvalue()).strip()
         return report_pipe_error("invalid_arguments", plain, json_output=json_output)
@@ -3033,7 +3091,7 @@ For more information: https://github.com/movito/adversarial-workflow
     if hasattr(args, "evaluator_config"):
         # Pipe mode: text in (stdin or a file), result on stdout, nothing on disk.
         if args.file == "-" or args.json:
-            return _run_evaluator_pipe_mode(args)
+            return _run_evaluator_pipe_mode(args, known_names=set(evaluators))
 
         if args.source is not None:
             print(f"{RED}Error: --source only applies in pipe mode (use - or --json){RESET}")
