@@ -10,6 +10,7 @@
       "Bash(ruff *)",
       "Bash(SKIP_TESTS=1 git *)",
       "Bash(pre-commit *)",
+      "Bash(.venv/bin/pip install -e *)",
       "Read",
       "Write",
       "Edit",
@@ -34,7 +35,6 @@
       "Bash(rm -fr*)",
       "Bash(rm -r *)",
       "Bash(gh repo delete*)",
-      "Bash(pip install*)",
       "Bash(uv add*)",
       "Bash(*curl*)",
       "Bash(*wget*)"
