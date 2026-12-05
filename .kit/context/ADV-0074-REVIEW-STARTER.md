@@ -4,7 +4,7 @@
 **Branch**: `feature/text-in-evaluation-core` (predates the task ID; not renamed)
 **Task**: `.kit/tasks/4-in-review/ADV-0074-text-in-evaluation-core-pipe-mode.md`
 **Date**: 2026-12-05
-**Status**: CI green (32 checks), CodeRabbit APPROVED on the head commit, Bugbot passed with no findings, 7/7 threads resolved
+**Status**: CI green (32 checks). CodeRabbit APPROVED `6a8908c`, the last commit that changes code; later commits change only the task file and this starter. Bugbot passed with no findings. All review threads resolved.
 
 ## What to review
 

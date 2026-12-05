@@ -42,10 +42,12 @@ confirmed as written by Fredrik on 2026-12-05 (planner session):
 - [x] 2. Inputs over 700 lines refused with exit 1 unless `ADVERSARIAL_UNATTENDED=1`
 - [x] 3. `--json` failures print one `{"error": {"code", "message"}}` object
 
-## Not Verified
+## Verification status
 
-No model was called through the new path (PR body, "Not checked"). The
-authoring session had no API keys.
+At filing (2026-12-04), no model had been called through the new path: the
+authoring session had no API keys. Resolved 2026-12-05: live checks with gpt-4o
+through pipe mode (plain and `--json --source`) and file mode passed. See the PR
+body and `.kit/context/ADV-0074-REVIEW-STARTER.md`.
 
 ## Acceptance Criteria
 
