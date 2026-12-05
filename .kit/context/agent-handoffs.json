@@ -4,16 +4,17 @@
   "last_updated": "2026-12-05",
   "agents": {
     "planner": {
-      "status": "available",
-      "current_task": null,
-      "brief_note": "ADV-0073, 0074, 0075 done. main holds pipe mode and the deprecation refusal, NOT released. ADV-0076 must land before any release that includes pipe mode; ADV-0075's Release Gate also still applies.",
-      "details_link": ".kit/tasks/1-backlog/ADV-0076-pipe-mode-deprecation-guard.md"
+      "status": "handoff_ready",
+      "current_task": "ADV-0076",
+      "brief_note": "Handoff prepared for feature-developer-v5. ADV-0073, 0074, 0075 done. main holds pipe mode and the deprecation refusal, NOT released. ADV-0076 is a release blocker; ADV-0075's Release Gate also still applies.",
+      "details_link": ".kit/tasks/3-in-progress/ADV-0076-pipe-mode-deprecation-guard.md",
+      "handoff_file": ".kit/context/ADV-0076-HANDOFF-feature-developer.md"
     },
     "feature-developer-v5": {
-      "status": "idle",
-      "current_task": null,
-      "brief_note": "ADV-0074 was last task delivered (PR #82, merged 2026-12-05 as ea041b8). No active work.",
-      "details_link": ".kit/context/retros/ADV-0074-retro.md"
+      "status": "assigned",
+      "current_task": "ADV-0076",
+      "brief_note": "TDD: refuse deprecated evaluators in pipe mode. Worktree: ../adversarial-workflow-worktrees/ADV-0076, branch feature/ADV-0076-pipe-mode-deprecation-guard. Not yet launched.",
+      "details_link": ".kit/context/ADV-0076-HANDOFF-feature-developer.md"
     }
   },
   "recent_completions": [
@@ -32,7 +33,7 @@
     "ADV-0065: Replace Aider with LiteLLM - PR #60 merged (2026-04-10)"
   ],
   "pending_tasks": [
-    "ADV-0076: Pipe-mode deprecation guard (backlog, unblocked; RELEASE BLOCKER for pipe mode)",
+    "ADV-0076: Pipe-mode deprecation guard (in progress, handoff ready; RELEASE BLOCKER for pipe mode)",
     "ADV-0077: Verdict extraction gaps (backlog)",
     "ADV-0078: File mode crashes on non-UTF-8 input (backlog)",
     "ADV-0079: python -m exits 0 (backlog)",
