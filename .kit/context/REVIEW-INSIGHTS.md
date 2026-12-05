@@ -281,6 +281,35 @@ Knowledge extracted from code reviews for future reference (KIT-ADR-0019).
 - Fix used: set the common provider keys to blank explicitly; regression test added (`ae241f8`)
 - Pattern: subprocess tests of this CLI must neutralise `.env` loading, not only the inherited environment
 
+### ADV-0074: Prove "file mode unchanged" by diffing real runs against `main`
+- A fixture project (deprecated, alias, normal and built-in evaluators, stubbed model) was run on `main` (via `git archive`) and on the branch, then diffed on stdout, stderr, logs and exit codes
+- This settled the `cli.py` rebase resolution without argument; "existing tests pass" would not have
+- Pattern: for any refactor that claims behavioural parity, diff real-process output against `main`
+
+## Pipe mode / JSON output (`adversarial_workflow/cli.py`, `evaluators/evaluation.py`)
+
+### ADV-0074: Anything that must keep stdout machine-readable has to guard against LiteLLM
+- LiteLLM prints a `Provider List` banner to stdout before raising, which breaks `--json` (CodeRabbit, PR #82; confirmed against real litellm)
+- The pipe adapter redirects stdout to stderr around the model call; `evaluate_content()` itself does not, so direct callers must guard stdout
+- **Requirement for the MCP step**: a stdio MCP server must set `litellm.suppress_debug_info`, not redirect process-wide stdout (that would divert protocol output too). Source: `.kit/context/reviews/ADV-0074-review-pass.md`
+
+### ADV-0074: Read stdin as bytes and decode as UTF-8
+- Decoding stdin with the locale encoding crashed `--json` with a traceback on non-UTF-8 input and disagreed with file mode (found by `/code-review` before the PR opened)
+- Pattern: `sys.stdin.buffer` + explicit UTF-8, with a structured error on failure; every pre-model failure path (including `OSError` from `Path.is_file()`) must end in the JSON error object
+- Known exception: argparse failures exit 2 with no JSON (documented in README)
+
+## Environment / Worktrees
+
+### ADV-0074: litellm loads a `.env` at import time — never borrow another clone's venv
+- litellm calls `load_dotenv()` on import (skipped only when `LITELLM_MODE` is not `DEV`), walking up from site-packages. A worktree session that borrowed the main clone's venv loaded the main clone's `.env`, and about 4 gpt-4o calls ran before key use was approved (ADV-0074 retro, incident 1)
+- Root cause was a missing worktree venv: `pip install -e ".[dev]"` was denied in the session
+- Pattern: every worktree gets its own `.venv` before the session starts; if a borrowed venv is ever unavoidable, set `LITELLM_MODE=PRODUCTION`
+- Handoffs must say this explicitly; "ask before sourcing `.env`" is not enough, because nothing sources it
+
+### ADV-0074: Planning artifacts pushed to a code PR cost a bot round
+- The review starter and task move, pushed after approval, triggered a third CodeRabbit round on documentation only
+- In single-repo mode, expect that round or land planning artifacts after the last code commit is approved
+
 ---
 
 *Last updated: 2026-12-05*

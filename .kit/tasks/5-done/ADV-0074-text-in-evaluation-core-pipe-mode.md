@@ -1,6 +1,6 @@
 # ADV-0074: Text-in evaluation core and pipe mode (`-`, `--json`, `--source`)
 
-**Status**: In Review
+**Status**: Done
 **Priority**: high
 **Assigned To**: unassigned (implemented by Claude cloud session, 2026-12-04)
 **Estimated Effort**: implementation done; 1-3 hours for decisions, bot rounds, live check

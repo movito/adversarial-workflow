@@ -4,20 +4,20 @@
   "last_updated": "2026-12-05",
   "agents": {
     "planner": {
-      "status": "handoff_ready",
-      "current_task": "ADV-0074",
-      "brief_note": "Handoff prepared for feature-developer-v5. Interface decisions cleared 2026-12-05. ADV-0075 is merged but NOT released: see Release Gate in its spec.",
-      "details_link": ".kit/tasks/3-in-progress/ADV-0074-text-in-evaluation-core-pipe-mode.md",
-      "handoff_file": ".kit/context/ADV-0074-HANDOFF-feature-developer.md"
+      "status": "available",
+      "current_task": null,
+      "brief_note": "ADV-0073, 0074, 0075 done. main holds pipe mode and the deprecation refusal, NOT released. ADV-0076 must land before any release that includes pipe mode; ADV-0075's Release Gate also still applies.",
+      "details_link": ".kit/tasks/1-backlog/ADV-0076-pipe-mode-deprecation-guard.md"
     },
     "feature-developer-v5": {
-      "status": "assigned",
-      "current_task": "ADV-0074",
-      "brief_note": "Rebase PR #82 onto main, mark ready, bot loop. Worktree: ../adversarial-workflow-worktrees/ADV-0074, branch feature/text-in-evaluation-core. Not yet launched.",
-      "details_link": ".kit/context/ADV-0074-HANDOFF-feature-developer.md"
+      "status": "idle",
+      "current_task": null,
+      "brief_note": "ADV-0074 was last task delivered (PR #82, merged 2026-12-05 as ea041b8). No active work.",
+      "details_link": ".kit/context/retros/ADV-0074-retro.md"
     }
   },
   "recent_completions": [
+    "ADV-0074: Text-in evaluation core and pipe mode - PR #82 merged (2026-12-05); merged, NOT released",
     "ADV-0075: Refuse deprecated evaluators - PR #83 merged (2026-12-05); merged, NOT released (release-gated)",
     "ADV-0073: Pin ruff to the pre-commit version - PR #81 merged (2026-12-04)",
     "v1.0.1: Release — Production/Stable classifier, license cleanup (2026-04-17)",
@@ -32,8 +32,11 @@
     "ADV-0065: Replace Aider with LiteLLM - PR #60 merged (2026-04-10)"
   ],
   "pending_tasks": [
-    "ADV-0074: Text-in evaluation core and pipe mode - PR #82 draft (in progress, decisions cleared, handoff ready; needs rebase onto main)",
-    "ADV-0076: Pipe-mode deprecation guard (backlog, waits on ADV-0074 merging; ADV-0075 is in)",
+    "ADV-0076: Pipe-mode deprecation guard (backlog, unblocked; RELEASE BLOCKER for pipe mode)",
+    "ADV-0077: Verdict extraction gaps (backlog)",
+    "ADV-0078: File mode crashes on non-UTF-8 input (backlog)",
+    "ADV-0079: python -m exits 0 (backlog)",
+    "ADV-0080: Refresh stale library evaluators (backlog)",
     "ADV-0062: Sanity architecture evaluation (todo)",
     "ADV-0034: CLI library test coverage (backlog)",
     "ADV-0036: Library module test coverage (backlog)",
