@@ -39,7 +39,6 @@
     "ADV-0078: File mode crashes on non-UTF-8 input (backlog)",
     "ADV-0079: python -m exits 0 (backlog)",
     "ADV-0080: Refresh stale library evaluators (backlog)",
-    "ADV-0062: Sanity architecture evaluation (todo)",
     "ADV-0034: CLI library test coverage (backlog)",
     "ADV-0036: Library module test coverage (backlog)",
     "ADV-0055: Enhance health check (backlog)",
