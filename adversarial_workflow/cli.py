@@ -2318,6 +2318,74 @@ def split(
         return 1
 
 
+def _evaluator_help(config) -> str:
+    """Help line for an evaluator command, flagging superseded evaluators."""
+    from adversarial_workflow.evaluators.lifecycle import is_superseded
+
+    if not is_superseded(config):
+        return config.description
+    if config.replaced_by:
+        return f"[{config.status.upper()}, use {config.replaced_by}] {config.description}"
+    return f"[{config.status.upper()}] {config.description}"
+
+
+def _lifecycle_marker(config) -> str:
+    """Suffix for listings: ' [deprecated → name]', ' [preview]' or ''."""
+    from adversarial_workflow.evaluators.lifecycle import DEFAULT_STATUS, is_superseded
+
+    if is_superseded(config):
+        if config.replaced_by:
+            return f" {YELLOW}[{config.status} → {config.replaced_by}]{RESET}"
+        return f" {YELLOW}[{config.status}]{RESET}"
+    if config.status != DEFAULT_STATUS:
+        return f" {GRAY}[{config.status}]{RESET}"
+    return ""
+
+
+def _refuse_superseded_evaluator(config, file_arg: str, allow: bool, known_names: set[str]) -> bool:
+    """Stop a deprecated or retired evaluator from running unnoticed.
+
+    A superseded evaluator still works until its model is shut down, so
+    nothing else tells the caller that the review ran on an old model.
+    Refusing makes every call site switch to the replacement once.
+
+    Args:
+        config: The evaluator about to run.
+        file_arg: The file argument as typed, for the suggested command.
+        allow: True when --allow-deprecated was given.
+        known_names: Names of the evaluators available in this project.
+
+    Returns:
+        True when the evaluator must not run.
+    """
+    import shlex
+
+    from adversarial_workflow.evaluators.lifecycle import is_superseded, supersession_summary
+
+    if not is_superseded(config):
+        return False
+
+    summary = supersession_summary(config)
+    if allow:
+        print(f"{YELLOW}Warning: {summary}.{RESET}")
+        print("   Running it anyway because --allow-deprecated was given.")
+        print()
+        return False
+
+    print(f"{RED}Error: {summary}.{RESET}")
+    replacement = config.replaced_by
+    quoted_file = shlex.quote(file_arg)
+    if replacement and replacement in known_names:
+        print(f"   Run instead: adversarial {replacement} {quoted_file}")
+    elif replacement:
+        print(f"   '{replacement}' is not installed in this project.")
+        print("   Find it with: adversarial library list")
+        print(f"   Install it with: adversarial library install <provider>/{replacement}")
+    print("   To run this one anyway, for example to reproduce an old review:")
+    print("   add --allow-deprecated")
+    return True
+
+
 def list_evaluators() -> int:
     """List all available evaluators (built-in and local)."""
     from adversarial_workflow.evaluators import (
@@ -2344,7 +2412,7 @@ def list_evaluators() -> int:
                 continue
             seen_configs.add(id(config))
 
-            print(f"  {config.name:14} {config.description}")
+            print(f"  {config.name:14} {config.description}{_lifecycle_marker(config)}")
             if config.aliases:
                 print(f"    aliases: {', '.join(config.aliases)}")
             print(f"    model: {config.model}")
@@ -2772,7 +2840,7 @@ For more information: https://github.com/movito/adversarial-workflow
         # Create subparser for this evaluator
         eval_parser = subparsers.add_parser(
             config.name,
-            help=config.description,
+            help=_evaluator_help(config),
             aliases=aliases,
         )
         eval_parser.add_argument("file", help="File to evaluate")
@@ -2787,6 +2855,11 @@ For more information: https://github.com/movito/adversarial-workflow
             "--check-citations",
             action="store_true",
             help="Verify URLs in document before evaluation",
+        )
+        eval_parser.add_argument(
+            "--allow-deprecated",
+            action="store_true",
+            help="Run the evaluator even if it is deprecated or retired",
         )
         # Add --evaluator flag for the "evaluate" command only
         # This allows selecting a library-installed evaluator
@@ -2837,6 +2910,14 @@ For more information: https://github.com/movito/adversarial-workflow
 
             config_to_use = local_evaluators[evaluator_override]
             print(f"Using evaluator: {config_to_use.name}")
+
+        if _refuse_superseded_evaluator(
+            config_to_use,
+            args.file,
+            allow=getattr(args, "allow_deprecated", False),
+            known_names=set(evaluators),
+        ):
+            return 1
 
         # Determine timeout: CLI flag > YAML config > default (180s)
         if args.timeout is not None:

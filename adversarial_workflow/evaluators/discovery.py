@@ -12,6 +12,7 @@ Supports dual-field model specification (ADV-0015):
 
 from __future__ import annotations
 
+import datetime
 import logging
 import re
 from pathlib import Path
@@ -19,6 +20,7 @@ from pathlib import Path
 import yaml
 
 from .config import EvaluatorConfig, ModelRequirement
+from .lifecycle import DEFAULT_STATUS, LIFECYCLE_FIELDS
 
 logger = logging.getLogger(__name__)
 
@@ -222,6 +224,8 @@ def parse_evaluator_yaml(yml_file: Path) -> EvaluatorConfig:
             min_context=min_context,
         )
 
+    _normalise_lifecycle_fields(data)
+
     # Filter to known fields only (log unknown fields)
     known_fields = {
         "name",
@@ -236,6 +240,7 @@ def parse_evaluator_yaml(yml_file: Path) -> EvaluatorConfig:
         "version",
         "timeout",
         "model_requirement",  # ADV-0015
+        *LIFECYCLE_FIELDS,
     }
     unknown = set(data.keys()) - known_fields
     # Ignore underscore-prefixed metadata fields (e.g., _meta from library install)
@@ -263,6 +268,51 @@ def parse_evaluator_yaml(yml_file: Path) -> EvaluatorConfig:
     )
 
     return config
+
+
+def _normalise_lifecycle_fields(data: dict) -> None:
+    """Validate and normalise the lifecycle fields of an evaluator.yml in place.
+
+    Absent, null and blank values become the defaults. YAML reads an unquoted
+    ``2026-12-04`` as a date, so dates are turned back into ISO strings.
+
+    Raises:
+        EvaluatorParseError: A lifecycle field has the wrong type.
+    """
+    status = data.get("status")
+    if status is None:
+        data["status"] = DEFAULT_STATUS
+    elif not isinstance(status, str) or not status.strip():
+        raise EvaluatorParseError(
+            f"Field 'status' must be a non-empty string, got {type(status).__name__}: {status!r}"
+        )
+    else:
+        data["status"] = status.strip().lower()
+
+    for field_name in ("replaced_by", "replaces"):
+        value = data.get(field_name)
+        if value is None:
+            data[field_name] = None
+        elif not isinstance(value, str):
+            raise EvaluatorParseError(
+                f"Field '{field_name}' must be a string, got {type(value).__name__}: {value!r}"
+            )
+        else:
+            data[field_name] = value.strip() or None
+
+    for field_name in ("deprecated_at", "released"):
+        value = data.get(field_name)
+        if value is None:
+            data[field_name] = None
+        elif isinstance(value, datetime.date):
+            data[field_name] = value.isoformat()
+        elif not isinstance(value, str):
+            raise EvaluatorParseError(
+                f"Field '{field_name}' must be a date or a string, "
+                f"got {type(value).__name__}: {value!r}"
+            )
+        else:
+            data[field_name] = value.strip() or None
 
 
 def discover_local_evaluators(

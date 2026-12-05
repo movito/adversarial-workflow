@@ -613,6 +613,27 @@ Starting with v0.6.0, you can define project-specific evaluators without modifyi
 | `fallback_model` | No | Fallback model if primary fails |
 | `timeout` | No | Timeout in seconds (default: 180, max: 600) |
 | `version` | No | Evaluator version (default: 1.0.0) |
+| `status` | No | Lifecycle state: `preview`, `active` (default), `deprecated` or `retired` |
+| `replaced_by` | No | Name of the evaluator that replaces a deprecated one |
+| `deprecated_at`, `released`, `replaces` | No | Lifecycle dates and the predecessor's name, as written by the evaluator library |
+
+### Deprecated Evaluators
+
+The evaluator library never changes a published evaluator's model in place. It ships a new
+evaluator and marks the old one `status: deprecated` with `replaced_by`. A deprecated
+evaluator keeps working until its model is shut down, so the CLI refuses to run it unless
+you ask:
+
+```text
+$ adversarial arch-review src/bus.py
+Error: evaluator 'arch-review' is deprecated since 2026-12-04; replaced by 'arch-review-v2'.
+   Run instead: adversarial arch-review-v2 src/bus.py
+   To run this one anyway, for example to reproduce an old review:
+   add --allow-deprecated
+```
+
+The command exits 1 and writes no log. `adversarial list-evaluators` marks these evaluators
+with `[deprecated → <replacement>]`, and `adversarial --help` flags them.
 
 ### Listing Available Evaluators
 

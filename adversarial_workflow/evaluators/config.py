@@ -60,6 +60,11 @@ class EvaluatorConfig:
         version: Evaluator version
         timeout: Timeout in seconds (default: 180, max: 600)
         model_requirement: Structured model requirement (resolved via ModelResolver)
+        status: Lifecycle state: "preview", "active", "deprecated" or "retired"
+        deprecated_at: Date the evaluator was deprecated (ISO string)
+        replaced_by: Name of the evaluator that replaces this one
+        released: Date the evaluator was released (ISO string)
+        replaces: Name of the evaluator this one replaces
         source: "builtin" or "local" (set internally)
         config_file: Path to YAML file if local (set internally)
     """
@@ -82,6 +87,13 @@ class EvaluatorConfig:
     # NEW: Structured model requirement (Phase 1 - ADV-0015)
     # When present, resolved via ModelResolver to actual model ID
     model_requirement: ModelRequirement | None = None
+
+    # Lifecycle metadata written by the evaluator library (see lifecycle.py)
+    status: str = "active"
+    deprecated_at: str | None = None
+    replaced_by: str | None = None
+    released: str | None = None
+    replaces: str | None = None
 
     # Metadata (set internally during discovery, not from YAML)
     source: str = "builtin"
