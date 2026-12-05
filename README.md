@@ -481,14 +481,18 @@ as an issue description, from a script, CI job or another tool.
 
 ```bash
 # Read from stdin, print the report on stdout
-cat spec.md | adversarial arch-review-fast -
+cat spec.md | adversarial evaluate -
 
 # Print the whole result as JSON
-cat spec.md | adversarial arch-review-fast - --json --source LIN-42
+cat spec.md | adversarial evaluate - --json --source LIN-42
 
 # Evaluate a file the same way: JSON on stdout, no log written
-adversarial arch-review-fast spec.md --json
+adversarial evaluate spec.md --json
 ```
+
+`evaluate` is built in. Any installed evaluator works the same way, for example
+`adversarial arch-review-fast - --json` after
+`adversarial library install google/arch-review-fast`.
 
 The JSON result carries `evaluator`, `model`, `source`, `verdict`, `outcome`
 (`pass`, `revise`, `reject` or `unknown`), `report` and `generated_at`.
@@ -500,6 +504,9 @@ Pipe mode differs from file mode in three ways:
   the output, not the exit code.
 - **Failures**: with `--json`, a failure prints one `{"error": {"code",
   "message"}}` object on stdout, so a failure can never be read as a result.
+  The exception is a command line that cannot be parsed at all (a missing
+  file argument, `--timeout abc`): the argument parser prints usage to stderr
+  and exits `2`, with nothing on stdout.
 - **Large inputs**: pipe mode cannot ask for confirmation. Inputs over 700
   lines are refused unless `ADVERSARIAL_UNATTENDED=1` is set.
 

@@ -2640,7 +2640,13 @@ def _run_evaluator_pipe_mode(args) -> int:
         source = args.source or "<stdin>"
     else:
         path = Path(args.file)
-        if not path.is_file():
+        try:
+            is_file = path.is_file()
+        except OSError as e:  # e.g. a parent directory without search permission
+            return report_pipe_error(
+                "file_unreadable", f"Could not read {args.file}: {e}", json_output=json_output
+            )
+        if not is_file:
             return report_pipe_error(
                 "file_not_found", f"File not found: {args.file}", json_output=json_output
             )

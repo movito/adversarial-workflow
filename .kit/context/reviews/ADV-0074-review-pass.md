@@ -40,3 +40,15 @@
 
 - Security dimension not flagged. The `claude-code` evaluator tier could not run (no
   `ANTHROPIC_API_KEY`); see `ADV-0074-evaluator-review.md`.
+
+## Bot round 1 (CodeRabbit, on 08d29b3) — 7 threads; Bugbot passed with no comments
+
+| # | Severity | Thread | Disposition |
+|---|----------|--------|-------------|
+| 1 | Minor | stdin fully buffered before the 700-line check | **Deferred** — the line limit is a cost guard (decision 2), not a memory guard; same as the evaluator LOW. Follow-up candidate with a token threshold. |
+| 2 | Minor | `Path.is_file()` raises `PermissionError` before the `try` → no JSON | **Fixed** — `OSError` → `file_unreadable`; test added. |
+| 3 | Minor | argparse failures (`--timeout abc`) exit 2 with no JSON | **Documented** — standard argparse behaviour; README now states the exception. |
+| 4 | Major | pipe mode bypasses the deprecation refusal | **Tracked as ADV-0076** (handoff: do not fix here). |
+| 5 | Minor | LiteLLM prints `Provider List` to stdout before raising → breaks `--json` | **Fixed** — verified real litellm prints to stdout; pipe adapter redirects stdout to stderr around the model call (file mode unchanged); test + real-process check. |
+| 6 | Minor | README examples use `arch-review-fast`, not installed by default | **Fixed** — examples use built-in `evaluate`; install command shown for library evaluators. |
+| 7 | Minor | README should note argparse exit 2 | **Fixed** with #3. |

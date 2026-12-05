@@ -14,6 +14,7 @@ use it without a file or a project folder.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
@@ -254,7 +255,10 @@ def run_evaluator_on_text(
         )
 
     try:
-        result = evaluate_content(config, content, source=source, timeout=timeout)
+        # stdout carries only the result. LiteLLM prints banners (for example
+        # "Provider List: ...") to stdout before raising; send them to stderr.
+        with contextlib.redirect_stdout(sys.stderr):
+            result = evaluate_content(config, content, source=source, timeout=timeout)
     except ResolutionError as e:
         return report_pipe_error("model_resolution", str(e), json_output=json_output)
     except MissingApiKeyError as e:

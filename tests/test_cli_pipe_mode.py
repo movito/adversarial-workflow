@@ -132,6 +132,16 @@ class TestFileJson:
         assert json.loads(capsys.readouterr().out)["error"]["code"] == "file_unreadable"
         completion.assert_not_called()
 
+    def test_path_that_cannot_be_checked_is_a_structured_error(self, workdir, capsys):
+        # e.g. a parent directory without search permission: is_file() raises.
+        with patch(COMPLETION) as completion:
+            with patch("pathlib.Path.is_file", side_effect=PermissionError("denied")):
+                code = _run(["evaluate", "locked/spec.md", "--json"])
+
+        assert code == 1
+        assert json.loads(capsys.readouterr().out)["error"]["code"] == "file_unreadable"
+        completion.assert_not_called()
+
 
 class TestInvalidArguments:
     def test_non_positive_timeout(self, workdir, capsys):
@@ -253,6 +263,21 @@ class TestFailuresNeverLookLikeResults:
         assert code == 1
         assert payload["code"] == "llm_error"
         assert "socket closed" in payload["message"]
+
+    def test_transport_output_does_not_reach_stdout(self, workdir, capsys):
+        # LiteLLM prints banners such as "Provider List: ..." to stdout before
+        # raising; with --json stdout must still be exactly one JSON object.
+        def noisy(**_kwargs):
+            print("Provider List: https://docs.litellm.ai/docs/providers")
+            raise RuntimeError("unknown model")
+
+        with patch(COMPLETION, side_effect=noisy):
+            code = _run(["evaluate", "-", "--json"], stdin_text="# Spec\n")
+
+        payload, stderr = self._error(capsys)
+        assert code == 1
+        assert payload["code"] == "llm_error"
+        assert "Provider List" in stderr
 
     def test_text_mode_error_leaves_stdout_empty(self, workdir, monkeypatch, capsys):
         monkeypatch.delenv("OPENAI_API_KEY")
