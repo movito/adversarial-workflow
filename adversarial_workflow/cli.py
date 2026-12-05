@@ -2651,13 +2651,6 @@ def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
 
     json_output = args.json
 
-    if getattr(args, "check_citations", False):
-        return report_pipe_error(
-            "unsupported_option",
-            "--check-citations is not available in pipe mode; run it on a file without --json",
-            json_output=json_output,
-        )
-
     progress = io.StringIO()
     notice = None
     with contextlib.redirect_stdout(progress):
@@ -2667,7 +2660,10 @@ def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
             notice = _supersession_notice(config_to_use, suggested_args, known_names)
         refused = notice is not None and not getattr(args, "allow_deprecated", False)
         if notice is not None and not refused:
-            _print_supersession_warning(notice[0])
+            # Straight to stderr: kept out of `progress`, whose text becomes
+            # the message of a later invalid_arguments error.
+            with contextlib.redirect_stdout(sys.stderr):
+                _print_supersession_warning(notice[0])
         timeout = (
             _select_timeout(args, config_to_use)
             if config_to_use is not None and not refused
@@ -2679,6 +2675,14 @@ def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
         return report_pipe_error(
             "deprecated_evaluator",
             "\n".join([f"{summary}.", *hints]),
+            json_output=json_output,
+        )
+    # After the refusal, as in file mode: a deprecated evaluator is reported
+    # as such even when --check-citations is also given.
+    if getattr(args, "check_citations", False):
+        return report_pipe_error(
+            "unsupported_option",
+            "--check-citations is not available in pipe mode; run it on a file without --json",
             json_output=json_output,
         )
     if config_to_use is None or timeout is None:

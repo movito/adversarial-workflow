@@ -8,6 +8,7 @@ model call, and keep stdout clean: nothing in plain mode, one
 
 import io
 import json
+import os
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -199,7 +200,11 @@ class TestJsonRefusal:
         completion.assert_not_called()
 
     def test_message_has_no_ansi_codes(self, project, capsys, monkeypatch):
-        monkeypatch.delenv("NO_COLOR", raising=False)
+        # Colour constants are fixed at import; force real codes so a
+        # colour leaking into the message would show.
+        monkeypatch.setattr("adversarial_workflow.cli.RED", "\x1b[91m")
+        monkeypatch.setattr("adversarial_workflow.cli.YELLOW", "\x1b[93m")
+        monkeypatch.setattr("adversarial_workflow.cli.RESET", "\x1b[0m")
         with patch(COMPLETION):
             _run(["old-review", "-", "--json"])
 
@@ -236,6 +241,19 @@ class TestAllowDeprecated:
         assert "'old-review' is deprecated" in captured.err
         completion.assert_called_once()
 
+    def test_warning_stays_out_of_a_later_argument_error(self, project, capsys):
+        with patch(COMPLETION) as completion:
+            code = _run(["old-review", "-", "--json", "--allow-deprecated", "--timeout", "0"])
+
+        captured = capsys.readouterr()
+        error = _error(captured.out)
+        assert code == 1
+        assert error["code"] == "invalid_arguments"
+        assert "Timeout must be positive" in error["message"]
+        assert "deprecated" not in error["message"]
+        assert "Warning" in captured.err
+        completion.assert_not_called()
+
     def test_plain_runs_and_stdout_is_only_the_report(self, project, capsys):
         with patch(COMPLETION, return_value=_response(REPORT)):
             code = _run(["old-review", "-", "--allow-deprecated"])
@@ -257,3 +275,70 @@ class TestCurrentEvaluatorsUnaffected:
         assert json.loads(captured.out)["report"] == REPORT
         assert "deprecated" not in captured.err
         assert "Warning" not in captured.err
+
+
+class TestPrecedenceAndQuoting:
+    def test_deprecation_outranks_check_citations(self, project, capsys):
+        with patch(COMPLETION) as completion:
+            code = _run(["old-review", "doc.md", "--json", "--check-citations"])
+
+        assert code == 1
+        assert _error(capsys.readouterr().out)["code"] == "deprecated_evaluator"
+        completion.assert_not_called()
+
+    def test_check_citations_still_unsupported_for_current_evaluators(self, project, capsys):
+        with patch(COMPLETION) as completion:
+            code = _run(["new-review", "doc.md", "--json", "--check-citations"])
+
+        assert code == 1
+        assert _error(capsys.readouterr().out)["code"] == "unsupported_option"
+        completion.assert_not_called()
+
+    def test_suggested_command_quotes_the_file(self, project, capsys):
+        (project / "a b.md").write_text("# Doc\n", encoding="utf-8")
+        with patch(COMPLETION):
+            _run(["old-review", "a b.md", "--json"])
+
+        message = _error(capsys.readouterr().out)["message"]
+        assert "adversarial new-review 'a b.md' --json" in message
+
+
+class TestRealProcess:
+    """The same refusal through a real child process and a real OS pipe."""
+
+    @pytest.fixture
+    def env(self):
+        """No provider keys, so nothing can reach a provider (blank, not removed,
+        so load_dotenv cannot restore them from a developer .env)."""
+        env = {k: ("" if k.endswith("_API_KEY") else v) for k, v in os.environ.items()}
+        for key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY"):
+            env[key] = ""
+        env["NO_COLOR"] = "1"
+        return env
+
+    def test_plain_refusal(self, project, run_cli, env):
+        result = run_cli(["old-review", "-"], cwd=project, env=env, input="# Spec\n")
+
+        assert result.returncode == 1
+        assert result.stdout == ""
+        assert "'old-review' is deprecated" in result.stderr
+        assert "adversarial new-review -" in result.stderr
+
+    def test_json_refusal(self, project, run_cli, env):
+        result = run_cli(["old-review", "-", "--json"], cwd=project, env=env, input="# Spec\n")
+
+        assert result.returncode == 1
+        assert _error(result.stdout)["code"] == "deprecated_evaluator"
+        assert "OPENAI_API_KEY" not in result.stdout + result.stderr
+
+    def test_allow_deprecated_proceeds_with_warning_on_stderr(self, project, run_cli, env):
+        result = run_cli(
+            ["old-review", "-", "--json", "--allow-deprecated"],
+            cwd=project,
+            env=env,
+            input="# Spec\n",
+        )
+
+        # It went on to the evaluation and stopped at the (blank) key.
+        assert _error(result.stdout)["code"] == "missing_api_key"
+        assert "Warning: evaluator 'old-review' is deprecated" in result.stderr
