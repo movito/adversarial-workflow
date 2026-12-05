@@ -33,13 +33,14 @@ Query: `gh pr view 82 --json body,statusCheckRollup,commits`
 - Commits: `abcd4a1` (ruff pin, from #81) + `3a0af95` (the feature)
 - CodeRabbit has not reviewed (handoff: it skips drafts)
 
-## Decisions required from Fredrik (GATE — before marking ready)
+## Decisions from Fredrik (GATE — cleared 2026-12-05)
 
-Listed in the PR body under "Three interface choices to confirm":
+Listed in the PR body under "Three interface choices to confirm". All three
+confirmed as written by Fredrik on 2026-12-05 (planner session):
 
-- [ ] 1. Pipe-mode exit code: 0 = a result is on stdout whatever the verdict; 1 = no result
-- [ ] 2. Inputs over 700 lines refused with exit 1 unless `ADVERSARIAL_UNATTENDED=1`
-- [ ] 3. `--json` failures print one `{"error": {"code", "message"}}` object
+- [x] 1. Pipe-mode exit code: 0 = a result is on stdout whatever the verdict; 1 = no result
+- [x] 2. Inputs over 700 lines refused with exit 1 unless `ADVERSARIAL_UNATTENDED=1`
+- [x] 3. `--json` failures print one `{"error": {"code", "message"}}` object
 
 ## Not Verified
 
@@ -51,8 +52,9 @@ authoring session had no API keys.
 - [x] `evaluate_content(config, content)` returns `EvaluationResult`; no file I/O; raises on failure
 - [x] File mode unchanged: output, log format, exit codes (PR body: existing runner tests pass without edits)
 - [x] CI green on the draft
-- [ ] Three interface decisions confirmed by Fredrik
-- [ ] PR #81 merged; this branch rebased/updated so the pin commit leaves the diff
+- [x] Three interface decisions confirmed by Fredrik (2026-12-05)
+- [x] PR #81 merged (2026-12-04)
+- [ ] Branch rebased onto `main` (now contains #81 and #83 / ADV-0075); pin commit leaves the diff; `cli.py` and `CHANGELOG.md` conflicts with ADV-0075 resolved
 - [ ] PR marked ready; bot review threads triaged and resolved
 - [ ] Live check with an API key: one evaluator through pipe mode (`-` and `--json`)
 - [ ] Live check: one evaluator through file mode (regression)
