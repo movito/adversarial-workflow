@@ -34,6 +34,7 @@
   ],
   "pending_tasks": [
     "ADV-0076: Pipe-mode deprecation guard (in progress, handoff ready; RELEASE BLOCKER for pipe mode)",
+    "ADV-0081: Remove the PyPI upload token from local Claude settings (todo; revoke on PyPI first, operator action)",
     "ADV-0077: Verdict extraction gaps (backlog)",
     "ADV-0078: File mode crashes on non-UTF-8 input (backlog)",
     "ADV-0079: python -m exits 0 (backlog)",
