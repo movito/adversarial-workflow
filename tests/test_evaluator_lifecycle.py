@@ -292,6 +292,31 @@ class TestCliRefusesDeprecatedEvaluators:
         assert "deprecated" not in result.stdout + result.stderr
 
 
+class TestEnvWithoutKeysBlocksDotenv:
+    """Regression: keys present only in .env must not leak into subprocesses.
+
+    ``load_dotenv(override=False)`` skips a variable that already exists in
+    the environment.  The ``env_without_keys`` fixture pre-sets common provider
+    key names to empty strings, so even if a ``.env`` file on disk defines them,
+    the subprocess sees the empty value and treats the key as absent.
+    """
+
+    def test_dotenv_key_does_not_leak_into_subprocess(self, project, run_cli, env_without_keys):
+        """A key present only in .env is blocked by the blanked env variable."""
+        # Plant a .env with a fake key in the project directory.
+        (project / ".env").write_text(
+            "OPENAI_API_KEY=sk-test-fake-key-should-not-leak\n",
+            encoding="utf-8",
+        )
+        # Run a non-deprecated evaluator that would proceed to the key check.
+        result = run_cli(["new-review", "doc.md"], cwd=project, env=env_without_keys)
+        output = result.stdout + result.stderr
+        # The subprocess must see the key as empty — not restored from .env.
+        assert "OPENAI_API_KEY not set" in output
+        # And the fake key value must never appear in the output.
+        assert "sk-test-fake-key-should-not-leak" not in output
+
+
 class TestCliShowsLifecycle:
     def test_no_unknown_field_noise(self, project, run_cli, env_without_keys):
         result = run_cli(["list-evaluators"], cwd=project, env=env_without_keys)
