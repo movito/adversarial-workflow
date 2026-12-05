@@ -197,6 +197,29 @@ class TestFailuresNeverLookLikeResults:
         assert error["code"] == "input_empty"
         completion.assert_not_called()
 
+    def test_stdin_that_is_not_utf8_is_a_json_error(self, workdir, capsys):
+        # A text wrapper over the raw bytes, as in a real process. Latin-1 would
+        # accept any byte, so this also checks stdin is decoded as UTF-8 like files.
+        stdin = io.TextIOWrapper(io.BytesIO(b"\xff\xfe not utf-8"), encoding="latin-1")
+        with patch(COMPLETION) as completion, patch("sys.stdin", stdin):
+            with patch("sys.argv", ["adversarial", "evaluate", "-", "--json"]):
+                code = main()
+
+        error, _ = self._error(capsys)
+        assert code == 1
+        assert error["code"] == "input_unreadable"
+        completion.assert_not_called()
+
+    def test_stdin_is_decoded_as_utf8_whatever_the_locale(self, workdir, capsys):
+        stdin = io.TextIOWrapper(io.BytesIO("# Café spec\n".encode()), encoding="latin-1")
+        with patch(COMPLETION, return_value=_response(REPORT)) as completion:
+            with patch("sys.stdin", stdin), patch("sys.argv", ["adversarial", "evaluate", "-"]):
+                code = main()
+
+        assert code == 0
+        prompt = completion.call_args.kwargs["messages"][0]["content"]
+        assert "# Café spec" in prompt
+
     def test_empty_model_response(self, workdir, capsys):
         with patch(COMPLETION, return_value=_response(None)):
             code = _run(["evaluate", "-", "--json"], stdin_text="# Spec\n")

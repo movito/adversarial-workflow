@@ -1,0 +1,42 @@
+# ADV-0074 Review Pass (Phase 5b)
+
+**Date**: 2026-12-05
+**Diff**: `origin/main...HEAD` after the rebase (2aa54cd)
+**Review Flags**: none declared (spec and handoff agree) → code review only
+**REVIEW-PIPELINE.md**: not present in this repo; `/code-review` run at its default effort
+
+## Passes run
+
+| Pass | Effort | Result |
+|------|--------|--------|
+| `/code-review` | default | 5 findings (2 important, 3 nit) |
+| Flagged dimensions | — | none declared |
+
+## Findings and dispositions
+
+1. **[important] Pipe mode bypasses the deprecated-evaluator refusal** (`cli.py`, early
+   return to `_run_evaluator_pipe_mode`). **Deferred — ADV-0076**, per the handoff. Verified
+   in a real process; stated in the PR body and CHANGELOG. Nothing is released before
+   ADV-0076 lands.
+2. **[important] stdin that is not valid UTF-8 crashes `--json` with a traceback**, and stdin
+   was decoded with the locale encoding while files use UTF-8. Reproduced under
+   `LC_ALL=en_US.UTF-8` (traceback, no JSON on stdout); under `LC_ALL=C` the bytes passed
+   through. **Fixed**: stdin is read from `sys.stdin.buffer` and decoded as UTF-8; failure
+   returns one `input_unreadable` error object, exit 1. Two tests added
+   (`test_stdin_that_is_not_utf8_is_a_json_error`,
+   `test_stdin_is_decoded_as_utf8_whatever_the_locale`); real-process recheck passes.
+   Adds one error code to the decision-3 list (shape unchanged).
+3. **[nit] Few-line, very large input passes the 700-line guard** (`runner.py`). File mode
+   also warns on estimated tokens. **Deferred** — decision 2 fixed the guard as a line
+   count; a token threshold is a follow-up candidate (pairs with the evaluator's LOW on
+   unbounded `stdin.read()`).
+4. **[nit] `invalid_arguments` message carries captured progress lines** (e.g. `Using
+   evaluator: X`), and stderr shows `Error: Error: ...`. **Deferred** — cosmetic; the code
+   and exit status are correct. Follow-up candidate.
+5. **[nit] A file literally named `-` is now read as stdin.** **Deferred** — standard CLI
+   convention; `./-` still works. Noted in the PR body.
+
+## Skips
+
+- Security dimension not flagged. The `claude-code` evaluator tier could not run (no
+  `ANTHROPIC_API_KEY`); see `ADV-0074-evaluator-review.md`.

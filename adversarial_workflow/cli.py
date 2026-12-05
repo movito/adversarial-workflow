@@ -2628,7 +2628,15 @@ def _run_evaluator_pipe_mode(args) -> int:
         return report_pipe_error("invalid_arguments", plain, json_output=json_output)
 
     if args.file == "-":
-        content = sys.stdin.read()
+        # Decode stdin as UTF-8, like files, not with the locale's encoding;
+        # a text-only stand-in (no .buffer) is read as text.
+        raw = getattr(sys.stdin, "buffer", None)
+        try:
+            content = raw.read().decode("utf-8") if raw is not None else sys.stdin.read()
+        except (OSError, UnicodeDecodeError) as e:
+            return report_pipe_error(
+                "input_unreadable", f"Could not read stdin as UTF-8: {e}", json_output=json_output
+            )
         source = args.source or "<stdin>"
     else:
         path = Path(args.file)
