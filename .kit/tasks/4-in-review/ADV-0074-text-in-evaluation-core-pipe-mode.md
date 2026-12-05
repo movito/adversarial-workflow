@@ -1,6 +1,6 @@
 # ADV-0074: Text-in evaluation core and pipe mode (`-`, `--json`, `--source`)
 
-**Status**: In Progress
+**Status**: In Review
 **Priority**: high
 **Assigned To**: unassigned (implemented by Claude cloud session, 2026-12-04)
 **Estimated Effort**: implementation done; 1-3 hours for decisions, bot rounds, live check
@@ -42,10 +42,12 @@ confirmed as written by Fredrik on 2026-12-05 (planner session):
 - [x] 2. Inputs over 700 lines refused with exit 1 unless `ADVERSARIAL_UNATTENDED=1`
 - [x] 3. `--json` failures print one `{"error": {"code", "message"}}` object
 
-## Not Verified
+## Verification status
 
-No model was called through the new path (PR body, "Not checked"). The
-authoring session had no API keys.
+At filing (2026-12-04), no model had been called through the new path: the
+authoring session had no API keys. Resolved 2026-12-05: live checks with gpt-4o
+through pipe mode (plain and `--json --source`) and file mode passed. See the PR
+body and `.kit/context/ADV-0074-REVIEW-STARTER.md`.
 
 ## Acceptance Criteria
 
@@ -54,10 +56,10 @@ authoring session had no API keys.
 - [x] CI green on the draft
 - [x] Three interface decisions confirmed by Fredrik (2026-12-05)
 - [x] PR #81 merged (2026-12-04)
-- [ ] Branch rebased onto `main` (now contains #81 and #83 / ADV-0075); pin commit leaves the diff; `cli.py` and `CHANGELOG.md` conflicts with ADV-0075 resolved
-- [ ] PR marked ready; bot review threads triaged and resolved
-- [ ] Live check with an API key: one evaluator through pipe mode (`-` and `--json`)
-- [ ] Live check: one evaluator through file mode (regression)
+- [x] Branch rebased onto `main` (now contains #81 and #83 / ADV-0075); pin commit leaves the diff; `cli.py` and `CHANGELOG.md` conflicts with ADV-0075 resolved
+- [x] PR marked ready; bot review threads triaged and resolved
+- [x] Live check with an API key: one evaluator through pipe mode (`-` and `--json`)
+- [x] Live check: one evaluator through file mode (regression)
 - [ ] Human review approved
 
 ## Out of Scope
@@ -71,9 +73,9 @@ authoring session had no API keys.
 | Phase | Time | Status |
 |-------|------|--------|
 | Implementation | — | [x] |
-| Decisions + mark ready | 0.5 hours | [ ] |
-| Bot rounds | 1-2 hours | [ ] |
-| Live verification | 0.5 hours | [ ] |
+| Decisions + mark ready | 0.5 hours | [x] |
+| Bot rounds | 1-2 hours | [x] |
+| Live verification | 0.5 hours | [x] |
 
 ---
 
