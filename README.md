@@ -502,8 +502,9 @@ Pipe mode differs from file mode in three ways:
 - **Exit code**: `0` means the evaluation ran and a result is on stdout,
   whatever its verdict. `1` means there is no result. The verdict is data in
   the output, not the exit code.
-- **Failures**: with `--json`, a failure prints one `{"error": {"code",
-  "message"}}` object on stdout, so a failure can never be read as a result.
+- **Failures**: with `--json`, a failure prints one error object on stdout,
+  so a failure can never be read as a result, for example
+  `{"error": {"code": "input_empty", "message": "No content to evaluate"}}`.
   The exception is a command line that cannot be parsed at all (a missing
   file argument, `--timeout abc`): the argument parser prints usage to stderr
   and exits `2`, with nothing on stdout.

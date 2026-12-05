@@ -52,3 +52,10 @@
 | 5 | Minor | LiteLLM prints `Provider List` to stdout before raising → breaks `--json` | **Fixed** — verified real litellm prints to stdout; pipe adapter redirects stdout to stderr around the model call (file mode unchanged); test + real-process check. |
 | 6 | Minor | README examples use `arch-review-fast`, not installed by default | **Fixed** — examples use built-in `evaluate`; install command shown for library evaluators. |
 | 7 | Minor | README should note argparse exit 2 | **Fixed** with #3. |
+
+## Bot round 2 (on 9cbc471) — CodeRabbit APPROVED; Bugbot passed; 2 follow-ups on resolved threads
+
+| Thread | Follow-up | Disposition |
+|--------|-----------|-------------|
+| `evaluation.py` (LiteLLM banner) | Direct `evaluate_content` callers can still get the banner on stdout; the docstring promised "prints nothing" | **Docstring corrected** — the core prints nothing itself and documents that callers needing a clean stdout must guard it. Not setting `litellm.suppress_debug_info` in the core: the file adapter calls the same core, so it would change file mode's error output, which this PR keeps identical to `main`. **Requirement for the MCP step**: a stdio MCP server must suppress LiteLLM diagnostics (not redirect process-wide stdout, which would also divert protocol output). |
+| README failure contract | `{"error": {"code", "message"}}` shorthand is not valid JSON | **Fixed** — concrete example. |

@@ -2,8 +2,14 @@
 
 This module is the evaluation concept on its own: give it content and an
 evaluator, get back a verdict and a report. It reads no files, writes no
-files and prints nothing, so any caller can use it: the file-based CLI in
-``runner.py``, a stdin pipe, CI, or a server.
+files and prints nothing itself, so any caller can use it: the file-based CLI
+in ``runner.py``, a stdin pipe, CI, or a server.
+
+LiteLLM may print diagnostics to stdout on some errors (for example a
+"Provider List" banner for an unknown model) unless
+``litellm.suppress_debug_info`` is set. Callers that need a clean stdout must
+guard it, as pipe mode does in ``run_evaluator_on_text``. The core does not set
+the flag, because that would also change file mode's error output.
 
 Error strategy (patterns.yml -> error_strategies): this is a domain module,
 so it raises. Callers decide how to present a failure.
