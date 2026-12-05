@@ -268,4 +268,19 @@ Knowledge extracted from code reviews for future reference (KIT-ADR-0019).
 
 ---
 
-*Last updated: 2026-04-15*
+## CLI (`adversarial_workflow/cli.py`)
+
+### ADV-0075: Commands printed for the user to copy must shell-quote their arguments
+- The refusal message printed `adversarial <replacement> docs/a b.md`; pasted back, that is two file arguments (CodeRabbit, PR #83)
+- Pattern: any "Run instead: ..." hint that echoes a user-supplied path must quote it
+
+## Testing
+
+### ADV-0075: Scrubbing the environment does not isolate a CLI subprocess from a developer `.env`
+- `env_without_keys` removed inherited `*_API_KEY` variables, but the CLI subprocess calls `load_dotenv()` and can reload keys from a local `.env`, so a "no key" test could reach a real provider (CodeRabbit, PR #83)
+- Fix used: set the common provider keys to blank explicitly; regression test added (`ae241f8`)
+- Pattern: subprocess tests of this CLI must neutralise `.env` loading, not only the inherited environment
+
+---
+
+*Last updated: 2026-12-05*

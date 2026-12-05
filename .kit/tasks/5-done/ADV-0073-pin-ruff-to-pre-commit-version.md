@@ -1,6 +1,6 @@
 # ADV-0073: Pin ruff to the pre-commit version
 
-**Status**: In Review
+**Status**: Done
 **Priority**: high
 **Assigned To**: unassigned (implemented by Claude cloud session, 2026-12-04)
 **Estimated Effort**: 0.5 hours (done)
