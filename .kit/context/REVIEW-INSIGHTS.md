@@ -298,6 +298,19 @@ Knowledge extracted from code reviews for future reference (KIT-ADR-0019).
 - Pattern: `sys.stdin.buffer` + explicit UTF-8, with a structured error on failure; every pre-model failure path (including `OSError` from `Path.is_file()`) must end in the JSON error object
 - Known exception: argparse failures exit 2 with no JSON (documented in README)
 
+### ADV-0076: A "Run instead: ..." hint is a claim that the command exists — check it against what is registered
+- All five bot findings on PR #84 were about the hint, none about the refusal: `replaced_by` naming a built-in or static command (`review`, `init`, `library`), or an alias that never got a command because its evaluator was skipped at registration
+- Fix used: `main()` records the names and aliases it actually registers (`evaluator_commands`); the hint suggests only those
+- Pattern: build suggestions from the registered command set, not from discovered config. File mode still has the built-in-name edge case (deferred: fixing it changes file-mode output)
+
+### ADV-0076: Prove "refused before stdin is read" with a held-open pipe
+- `sleep 15 | adversarial old-review - --json` returned in 2s, which shows stdin was never read; a unit test with a stubbed stdin cannot show that
+- Pattern: ordering claims about I/O need a real-process test (3 subprocess tests were added after the Tier 2 reviewer flagged the gap)
+
+### ADV-0076: Order of checks in pipe mode is select → refuse → citations → warn → timeout
+- Any message that shares a buffer with a later error leaks into that error's JSON `message`; the `--allow-deprecated` warning now goes straight to stderr
+- When adding a pre-flight check to pipe mode, place it in that order and test that no setup lines print for a run that never happens
+
 ## Environment / Worktrees
 
 ### ADV-0074: litellm loads a `.env` at import time — never borrow another clone's venv

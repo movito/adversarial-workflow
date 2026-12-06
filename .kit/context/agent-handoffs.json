@@ -1,23 +1,23 @@
 {
   "project": "adversarial-workflow",
   "description": "Multi-stage AI code review system - PyPI package",
-  "last_updated": "2026-12-05",
+  "last_updated": "2026-12-06",
   "agents": {
     "planner": {
-      "status": "handoff_ready",
-      "current_task": "ADV-0076",
-      "brief_note": "Handoff prepared for feature-developer-v5. ADV-0073, 0074, 0075 done. main holds pipe mode and the deprecation refusal, NOT released. ADV-0076 is a release blocker; ADV-0075's Release Gate also still applies.",
-      "details_link": ".kit/tasks/3-in-progress/ADV-0076-pipe-mode-deprecation-guard.md",
-      "handoff_file": ".kit/context/ADV-0076-HANDOFF-feature-developer.md"
+      "status": "available",
+      "current_task": null,
+      "brief_note": "ADV-0073 to 0076 done. main holds pipe mode and the deprecation refusal in both modes, NOT released. The in-repo release blocker (ADV-0076) is cleared; the cross-repo Release Gate in ADV-0075's spec still applies. No live model call has been made through pipe mode's deprecation path or by the evaluator trio on ADV-0076.",
+      "details_link": ".kit/tasks/5-done/ADV-0075-refuse-deprecated-evaluators.md"
     },
     "feature-developer-v5": {
-      "status": "assigned",
-      "current_task": "ADV-0076",
-      "brief_note": "TDD: refuse deprecated evaluators in pipe mode. Worktree: ../adversarial-workflow-worktrees/ADV-0076, branch feature/ADV-0076-pipe-mode-deprecation-guard. Not yet launched.",
-      "details_link": ".kit/context/ADV-0076-HANDOFF-feature-developer.md"
+      "status": "idle",
+      "current_task": null,
+      "brief_note": "ADV-0076 was last task delivered (PR #84, merged 2026-12-06 as 5d178ce). No active work.",
+      "details_link": ".kit/context/ADV-0076-REVIEW-STARTER.md"
     }
   },
   "recent_completions": [
+    "ADV-0076: Pipe-mode deprecation guard - PR #84 merged (2026-12-06); merged, NOT released",
     "ADV-0074: Text-in evaluation core and pipe mode - PR #82 merged (2026-12-05); merged, NOT released",
     "ADV-0075: Refuse deprecated evaluators - PR #83 merged (2026-12-05); merged, NOT released (release-gated)",
     "ADV-0073: Pin ruff to the pre-commit version - PR #81 merged (2026-12-04)",
@@ -33,7 +33,6 @@
     "ADV-0065: Replace Aider with LiteLLM - PR #60 merged (2026-04-10)"
   ],
   "pending_tasks": [
-    "ADV-0076: Pipe-mode deprecation guard (in progress, handoff ready; RELEASE BLOCKER for pipe mode)",
     "ADV-0081: Remove the PyPI upload token from local Claude settings (todo; revoke on PyPI first, operator action)",
     "ADV-0077: Verdict extraction gaps (backlog)",
     "ADV-0078: File mode crashes on non-UTF-8 input (backlog)",

@@ -1,6 +1,6 @@
 # ADV-0076: Apply the deprecated-evaluator refusal in pipe mode
 
-**Status**: In Review
+**Status**: Done
 **Priority**: high
 **Assigned To**: feature-developer-v5
 **Estimated Effort**: 1.5-3 hours
