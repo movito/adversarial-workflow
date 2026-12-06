@@ -2357,9 +2357,9 @@ def _supersession_notice(
         args_after_name: Arguments for the suggested command, as typed after
             the evaluator name (the file argument, plus ``--json`` in pipe mode).
         known_names: Names that can be suggested as ``adversarial <name> ...``.
-        shadowed: Installed evaluator names that have no command of their own
-            (shadowed by a built-in command), so a replacement with such a name
-            is named but not suggested (pipe mode).
+        shadowed: Names that are not evaluator commands (built-in commands,
+            evaluators skipped at registration), so a replacement with such a
+            name is named but neither suggested nor reported missing (pipe mode).
 
     Returns:
         None when the evaluator is runnable. Otherwise ``(summary, hints)``:
@@ -2379,8 +2379,8 @@ def _supersession_notice(
         hints.append(f"Run instead: adversarial {replacement} {suggested}")
     elif replacement and replacement in shadowed:
         hints.append(
-            f"'{replacement}' is installed but has no evaluator command of its own "
-            "(its name clashes with a built-in command), so no command can be suggested."
+            f"'{replacement}' is not available as an evaluator command, "
+            "so no command can be suggested."
         )
     elif replacement:
         hints.append(f"'{replacement}' is not installed in this project.")
@@ -2655,9 +2655,10 @@ def _run_evaluator_pipe_mode(
     before stdin is read and before any model call, unless
     --allow-deprecated was given. ``known_names`` are the evaluator
     commands actually registered (names and aliases), for the suggested
-    replacement command; ``not_commands`` are evaluators that were discovered
-    but have no command (shadowed by a built-in command), so a replacement
-    with such a name is named but not suggested.
+    replacement command; ``not_commands`` are names that are not evaluator
+    commands: built-in commands, and evaluators (or their aliases) skipped at
+    registration. A replacement with such a name is named but not suggested,
+    and not reported as missing.
     """
     import contextlib
     import io
@@ -3116,7 +3117,7 @@ For more information: https://github.com/movito/adversarial-workflow
             return _run_evaluator_pipe_mode(
                 args,
                 known_names=evaluator_commands,
-                not_commands=frozenset(set(evaluators) - evaluator_commands),
+                not_commands=frozenset((set(evaluators) | STATIC_COMMANDS) - evaluator_commands),
             )
 
         if args.source is not None:

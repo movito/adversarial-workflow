@@ -24,7 +24,7 @@ File mode is unchanged byte for byte (see Verification).
 | File | What |
 |------|------|
 | `adversarial_workflow/cli.py` | `_supersession_notice()` (new, the single source of the refusal text), `_print_supersession_warning()` (new), `_refuse_superseded_evaluator()` (now a file-mode wrapper), `_run_evaluator_pipe_mode()` (refusal and reordered setup), call site in `main()` |
-| `tests/test_cli_pipe_deprecation.py` | **New**: 28 tests, 3 of them real subprocess tests through an OS pipe |
+| `tests/test_cli_pipe_deprecation.py` | **New**: 30 tests, 3 of them real subprocess tests through an OS pipe |
 | `README.md` | Pipe-mode section: `deprecated_evaluator` |
 | `CHANGELOG.md` | Unreleased: pipe-mode entry updated |
 | `.kit/context/reviews/ADV-0076-*.md` | Evaluator record (recorded skip) and review-pass record |
@@ -35,7 +35,7 @@ File mode is unchanged byte for byte (see Verification).
    rejection → `--allow-deprecated` warning → timeout → read input. Each print step is captured and sent to
    stderr. An `invalid_arguments` message now holds only the failing step's text.
 2. **`_supersession_notice(..., shadowed=...)`**: pipe mode suggests only names `main()` actually registered as commands (`evaluator_commands`, names and aliases).
-   A replacement discovered but not registered (e.g. `review`, or an alias of it) is named but not suggested.
+   A replacement that is not an evaluator command (a built-in command such as `init`, or an evaluator or alias skipped at registration such as `review`) is named but neither suggested nor reported missing.
    File mode passes no `shadowed` set and the full `known_names`, so its text is unchanged.
 3. **Small behaviour change in pipe mode only**: `--check-citations` used to be rejected before the evaluator was
    chosen. Now an unknown `--evaluator` or a deprecated evaluator is reported first (file-mode order).
@@ -47,7 +47,7 @@ File mode is unchanged byte for byte (see Verification).
   passes after it. With stdin held open for 15s, the refusal returned in about 2s.
 - **File-mode parity against `main`**: 9 cases with a stubbed model, run after each code change. stdout, stderr,
   exit codes and logs are identical apart from log timestamps.
-- `./scripts/core/ci-check.sh`: 792 passed. GitHub CI: green on round 0.
+- `./scripts/core/ci-check.sh`: 794 passed. GitHub CI: green on round 0.
 
 ## Reviews
 
@@ -55,7 +55,7 @@ File mode is unchanged byte for byte (see Verification).
 - Adversarial evaluator trio: **not run**. The worktree has no `.env` and no installed evaluators
   (`.kit/context/reviews/ADV-0076-evaluator-review.md`).
 - Bots, round 1: Bugbot (Low, setup lines printed before the `--check-citations` rejection) and CodeRabbit
-  (Minor, the hint could suggest a static command). Round 2: CodeRabbit (Minor, alias of a skipped evaluator). All fixed.
+  (Minor, the hint could suggest a static command). Round 2: CodeRabbit (Minor, alias of a skipped evaluator). Round 3: Bugbot (Medium, static-command replacement reported missing; Low, hint wording). All fixed.
 
 ## Deferred (decide whether to file follow-ups)
 

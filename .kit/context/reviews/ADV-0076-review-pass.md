@@ -57,3 +57,11 @@ are **identical**, apart from the `**Generated**:` timestamp line in logs.
 | Bot | Severity | Finding | Disposition |
 |---|---|---|---|
 | CodeRabbit | Minor | Pipe-mode `known_names` still held aliases of an evaluator skipped at registration (e.g. `review-alt` of a local `review`), so the hint could suggest a command that does not exist | **Fixed**: `main()` records the names and aliases it actually registers (`evaluator_commands`). Pipe mode suggests only those; anything discovered but not registered is named without a command. Tests `test_alias_without_a_command_is_not_suggested`, `test_registered_alias_is_suggested`. File-mode parity re-verified |
+
+## Bot round 3 (PR #84)
+
+| Bot | Severity | Finding | Disposition |
+|---|---|---|---|
+| Cursor Bugbot | Medium | A `replaced_by` naming a static command that is not a discovered evaluator (`init`, `library`) fell through to "not installed, install it" | **Fixed**: `not_commands` now also contains `STATIC_COMMANDS`. Test `test_static_command_replacement_is_not_reported_missing` (parametrized) |
+| Cursor Bugbot | Low | The hint claimed a name clash for aliases (`review-alt`) whose own name does not clash | **Fixed**: neutral wording, "'X' is not available as an evaluator command, so no command can be suggested." |
+| CodeRabbit | — | Round 3 review: no new threads | — |

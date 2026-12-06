@@ -371,7 +371,7 @@ class TestBotRoundOne:
         message = _error(capsys.readouterr().out)["message"]
         assert code == 1
         assert "Run instead" not in message
-        assert "'review' is installed but has no evaluator command" in message
+        assert "'review' is not available as an evaluator command" in message
         assert "not installed" not in message
         completion.assert_not_called()
 
@@ -402,7 +402,7 @@ class TestBotRoundOne:
         message = _error(capsys.readouterr().out)["message"]
         assert code == 1
         assert "Run instead" not in message
-        assert "'review-alt' is installed but has no evaluator command" in message
+        assert "'review-alt' is not available as an evaluator command" in message
         completion.assert_not_called()
 
     def test_registered_alias_is_suggested(self, project, capsys):
@@ -420,3 +420,21 @@ class TestBotRoundOne:
             "Run instead: adversarial oldrev-x - --json"
             in _error(capsys.readouterr().out)["message"]
         )
+
+    @pytest.mark.parametrize("static", ["init", "library"])
+    def test_static_command_replacement_is_not_reported_missing(self, project, capsys, static):
+        """Bugbot round 3: a static command name is neither runnable nor installable."""
+        (project / ".adversarial" / "evaluators" / "old-review.yml").write_text(
+            OLD_YAML.replace("replaced_by: new-review", f"replaced_by: {static}"),
+            encoding="utf-8",
+        )
+        with patch(COMPLETION) as completion:
+            code = _run(["old-review", "-", "--json"])
+
+        message = _error(capsys.readouterr().out)["message"]
+        assert code == 1
+        assert f"'{static}' is not available as an evaluator command" in message
+        assert "not installed" not in message
+        assert "library install" not in message
+        assert "Run instead" not in message
+        completion.assert_not_called()
