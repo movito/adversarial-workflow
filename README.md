@@ -511,6 +511,12 @@ Pipe mode differs from file mode in three ways:
 - **Large inputs**: pipe mode cannot ask for confirmation. Inputs over 700
   lines are refused unless `ADVERSARIAL_UNATTENDED=1` is set.
 
+As in file mode, a deprecated or retired evaluator is refused with exit `1`
+before stdin is read and before any model call. With `--json` the error code is
+`deprecated_evaluator`, and the message names the replacement and the command to
+run instead. Without `--json`, the refusal goes to stderr and stdout stays empty.
+`--allow-deprecated` runs the evaluator anyway, with the warning on stderr.
+
 The same core is available from Python:
 
 ```python

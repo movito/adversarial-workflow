@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Lifecycle fields in `evaluator.yml`** — `status`, `deprecated_at`, `replaced_by`, `released` and `replaces` are parsed into `EvaluatorConfig`. They no longer trigger the `Unknown fields in evaluator.yml` warning on every command (#70).
 - **`--allow-deprecated`** on every evaluator command.
 - **Lifecycle markers** — `list-evaluators` shows `[deprecated → <replacement>]` and `[preview]`; `--help` flags deprecated commands.
-- **Pipe mode** — every evaluator command accepts `-` to read text from stdin and `--json` to print the result as JSON. Needs no project folder and writes no log file. The exit code reports whether the evaluation ran; the verdict is data in the output. `--source LABEL` names the content. Pipe mode does not yet apply the deprecated-evaluator refusal (ADV-0076).
+- **Pipe mode** — every evaluator command accepts `-` to read text from stdin and `--json` to print the result as JSON. Needs no project folder and writes no log file. The exit code reports whether the evaluation ran; the verdict is data in the output. `--source LABEL` names the content. Deprecated and retired evaluators are refused in pipe mode as in file mode, before stdin is read; with `--json` the error code is `deprecated_evaluator` (ADV-0076).
 - **Text-in evaluation core** — `evaluate_content(config, content)` returns an `EvaluationResult` (verdict, outcome, report) without touching files or stdout, for callers other than the file-based CLI.
 - **`extract_verdict(text)`** — verdict extraction from a string; the log-file validator now wraps it.
 
