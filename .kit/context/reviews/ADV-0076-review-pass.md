@@ -44,3 +44,10 @@ The stubbed-model driver ran on the unmodified code (= `main`) and on the branch
 deprecated, deprecated with a quoted filename, alias, `evaluate --evaluator`, retired with the replacement missing,
 `--allow-deprecated`, normal, built-in `evaluate`, and `--source` in file mode. stdout, stderr, exit code and log files
 are **identical**, apart from the `**Generated**:` timestamp line in logs.
+
+## Bot round 1 (PR #84)
+
+| Bot | Severity | Finding | Disposition |
+|---|---|---|---|
+| Cursor Bugbot | Low | `--check-citations` was rejected after the `--allow-deprecated` warning and timeout selection, so stderr showed setup lines for a run that never happens | **Fixed**: order is now select → refuse → citations → warn → timeout. Test `test_check_citations_refusal_prints_no_setup_lines` |
+| CodeRabbit | Minor | The hint could suggest `adversarial review - --json` when `replaced_by` is a static command, and that would not parse | **Fixed in pipe mode**: static names are left out of `known_names`, and the replacement is named as a built-in command. Test `test_replacement_named_like_a_static_command_is_not_suggested`. File mode is unchanged (still byte-identical), so the same edge case there is a deferred pre-existing issue |

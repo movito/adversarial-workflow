@@ -342,3 +342,45 @@ class TestRealProcess:
         # It went on to the evaluation and stopped at the (blank) key.
         assert _error(result.stdout)["code"] == "missing_api_key"
         assert "Warning: evaluator 'old-review' is deprecated" in result.stderr
+
+
+class TestBotRoundOne:
+    def test_check_citations_refusal_prints_no_setup_lines(self, project, capsys):
+        """Bugbot: a refused run must not print the warning or 'Using timeout'."""
+        with patch(COMPLETION) as completion:
+            code = _run(
+                ["old-review", "-", "--json", "--check-citations", "--allow-deprecated"],
+                stdin=_untouchable_stdin(),
+            )
+
+        captured = capsys.readouterr()
+        assert code == 1
+        assert _error(captured.out)["code"] == "unsupported_option"
+        assert "Using timeout" not in captured.err
+        assert "Running it anyway" not in captured.err
+        completion.assert_not_called()
+
+    def test_replacement_named_like_a_static_command_is_not_suggested(self, project, capsys):
+        """CodeRabbit: `adversarial review - --json` would not parse."""
+        (project / ".adversarial" / "evaluators" / "old-review.yml").write_text(
+            OLD_YAML.replace("replaced_by: new-review", "replaced_by: review"), encoding="utf-8"
+        )
+        with patch(COMPLETION) as completion:
+            code = _run(["old-review", "-", "--json"])
+
+        message = _error(capsys.readouterr().out)["message"]
+        assert code == 1
+        assert "Run instead" not in message
+        assert "'review' is a built-in command" in message
+        assert "not installed" not in message
+        completion.assert_not_called()
+
+    def test_invalid_evaluator_flag_is_still_invalid_arguments(self, project, capsys):
+        with patch(COMPLETION) as completion:
+            code = _run(["evaluate", "--evaluator", "nope", "-", "--json"])
+
+        error = _error(capsys.readouterr().out)
+        assert code == 1
+        assert error["code"] == "invalid_arguments"
+        assert "'nope' not found" in error["message"]
+        completion.assert_not_called()

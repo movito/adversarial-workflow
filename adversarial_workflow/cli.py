@@ -2343,7 +2343,10 @@ def _lifecycle_marker(config) -> str:
 
 
 def _supersession_notice(
-    config, args_after_name: list[str], known_names: set[str]
+    config,
+    args_after_name: list[str],
+    known_names: set[str],
+    shadowed: frozenset[str] = frozenset(),
 ) -> tuple[str, list[str]] | None:
     """What to tell the caller about a deprecated or retired evaluator.
 
@@ -2353,7 +2356,9 @@ def _supersession_notice(
         config: The evaluator about to run.
         args_after_name: Arguments for the suggested command, as typed after
             the evaluator name (the file argument, plus ``--json`` in pipe mode).
-        known_names: Names of the evaluators available in this project.
+        known_names: Names that can be suggested as ``adversarial <name> ...``.
+        shadowed: Built-in command names that are not evaluator commands, so a
+            replacement with such a name is named but not suggested (pipe mode).
 
     Returns:
         None when the evaluator is runnable. Otherwise ``(summary, hints)``:
@@ -2371,6 +2376,11 @@ def _supersession_notice(
     if replacement and replacement in known_names:
         suggested = " ".join(shlex.quote(arg) for arg in args_after_name)
         hints.append(f"Run instead: adversarial {replacement} {suggested}")
+    elif replacement and replacement in shadowed:
+        hints.append(
+            f"'{replacement}' is a built-in command, not an evaluator, "
+            "so it cannot be suggested here."
+        )
     elif replacement:
         hints.append(f"'{replacement}' is not installed in this project.")
         hints.append("Find it with: adversarial library list")
@@ -2632,7 +2642,9 @@ def _select_timeout(args, config_to_use):
     return timeout
 
 
-def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
+def _run_evaluator_pipe_mode(
+    args, known_names: set[str], static_commands: frozenset[str] = frozenset()
+) -> int:
     """Run an evaluator in pipe mode: text in, result on stdout, nothing on disk.
 
     stdout carries only the result (or, with --json, one error object), so
@@ -2640,8 +2652,10 @@ def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
 
     A deprecated or retired evaluator is refused (``deprecated_evaluator``)
     before stdin is read and before any model call, unless
-    --allow-deprecated was given. ``known_names`` are the evaluators
-    available in this project, for the suggested replacement command.
+    --allow-deprecated was given. ``known_names`` are the evaluator
+    commands that accept pipe-mode arguments, for the suggested replacement
+    command; ``static_commands`` are CLI commands that shadow an evaluator
+    of the same name, so a replacement with such a name is not suggested.
     """
     import contextlib
     import io
@@ -2651,26 +2665,25 @@ def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
 
     json_output = args.json
 
-    progress = io.StringIO()
-    notice = None
-    with contextlib.redirect_stdout(progress):
-        config_to_use = _select_evaluator(args)
-        if config_to_use is not None:
-            suggested_args = [args.file, "--json"] if json_output else [args.file]
-            notice = _supersession_notice(config_to_use, suggested_args, known_names)
-        refused = notice is not None and not getattr(args, "allow_deprecated", False)
-        if notice is not None and not refused:
-            # Straight to stderr: kept out of `progress`, whose text becomes
-            # the message of a later invalid_arguments error.
-            with contextlib.redirect_stdout(sys.stderr):
-                _print_supersession_warning(notice[0])
-        timeout = (
-            _select_timeout(args, config_to_use)
-            if config_to_use is not None and not refused
-            else None
-        )
-    sys.stderr.write(progress.getvalue())
-    if refused:
+    def captured(step):
+        """Run a step that prints, send its text to stderr, return (result, text)."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result = step()
+        sys.stderr.write(out.getvalue())
+        return result, re.sub(r"\x1b\[[0-9;]*m", "", out.getvalue()).strip()
+
+    # Order: choose the evaluator, refuse what cannot run, and only then
+    # warn and choose the timeout, so a refused run prints no setup lines.
+    config_to_use, selection_text = captured(lambda: _select_evaluator(args))
+    if config_to_use is None:
+        return report_pipe_error("invalid_arguments", selection_text, json_output=json_output)
+
+    suggested_args = [args.file, "--json"] if json_output else [args.file]
+    notice = _supersession_notice(
+        config_to_use, suggested_args, known_names, shadowed=static_commands
+    )
+    if notice is not None and not getattr(args, "allow_deprecated", False):
         summary, hints = notice
         return report_pipe_error(
             "deprecated_evaluator",
@@ -2685,9 +2698,12 @@ def _run_evaluator_pipe_mode(args, known_names: set[str]) -> int:
             "--check-citations is not available in pipe mode; run it on a file without --json",
             json_output=json_output,
         )
-    if config_to_use is None or timeout is None:
-        plain = re.sub(r"\x1b\[[0-9;]*m", "", progress.getvalue()).strip()
-        return report_pipe_error("invalid_arguments", plain, json_output=json_output)
+    if notice is not None:
+        captured(lambda: _print_supersession_warning(notice[0]))
+
+    timeout, timeout_text = captured(lambda: _select_timeout(args, config_to_use))
+    if timeout is None:
+        return report_pipe_error("invalid_arguments", timeout_text, json_output=json_output)
 
     if args.file == "-":
         # Decode stdin as UTF-8, like files, not with the locale's encoding;
@@ -3095,7 +3111,11 @@ For more information: https://github.com/movito/adversarial-workflow
     if hasattr(args, "evaluator_config"):
         # Pipe mode: text in (stdin or a file), result on stdout, nothing on disk.
         if args.file == "-" or args.json:
-            return _run_evaluator_pipe_mode(args, known_names=set(evaluators))
+            return _run_evaluator_pipe_mode(
+                args,
+                known_names=set(evaluators) - STATIC_COMMANDS,
+                static_commands=frozenset(STATIC_COMMANDS),
+            )
 
         if args.source is not None:
             print(f"{RED}Error: --source only applies in pipe mode (use - or --json){RESET}")
