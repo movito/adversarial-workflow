@@ -95,6 +95,17 @@ nowhere to land.
      closed by syncing the file.
    - (c) The planner's question: is this repo meant to carry `REVIEW-PIPELINE.md` (kit sync) and a
      `doctor.d` (so this becomes a doctor check)? Or is the citation stale for this project?
+   **Planner classification (planner-f5, 2026-12-06): not stale — this repo's kit sync is behind.**
+   - Evidence: `grep -rn -l "REVIEW-PIPELINE\|doctor.d" .claude/agents .claude/skills .claude/commands
+     .kit/context/workflows scripts/core` in this repo → no matches, so the citation comes from the
+     plugin-distributed agent body, not from a local override. The kit clone has both:
+     `agentive-starter-kit/.kit/context/workflows/REVIEW-PIPELINE.md` and `scripts/core/doctor.d/`
+     (12 checks, including `55-worktree-provisioning.sh`). This repo's last recorded kit sync is
+     2026-03-15 (ADV-0039).
+   - Closure: **a kit-sync task**, not a hand copy — kit-derived files arrive through a sync so they
+     do not drift. Proposed to Fredrik; not filed until he confirms. Once `doctor.d` exists here, the
+     worktree `.env`/evaluator gap (incident 1) can become a doctor check as well.
+   - The trio-from-a-worktree question (Action 2) is an operator decision, also put to Fredrik.
 3. **Self-inflicted: the review-input file was deleted and then regenerated** — This was an agent
    mistake, not an environment incident. It was fixed in-session with `agentive review-input ADV-0076`,
    and no closure is needed.
