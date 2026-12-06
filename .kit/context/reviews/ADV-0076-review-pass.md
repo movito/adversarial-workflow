@@ -51,3 +51,9 @@ are **identical**, apart from the `**Generated**:` timestamp line in logs.
 |---|---|---|---|
 | Cursor Bugbot | Low | `--check-citations` was rejected after the `--allow-deprecated` warning and timeout selection, so stderr showed setup lines for a run that never happens | **Fixed**: order is now select → refuse → citations → warn → timeout. Test `test_check_citations_refusal_prints_no_setup_lines` |
 | CodeRabbit | Minor | The hint could suggest `adversarial review - --json` when `replaced_by` is a static command, and that would not parse | **Fixed in pipe mode**: static names are left out of `known_names`, and the replacement is named as a built-in command. Test `test_replacement_named_like_a_static_command_is_not_suggested`. File mode is unchanged (still byte-identical), so the same edge case there is a deferred pre-existing issue |
+
+## Bot round 2 (PR #84)
+
+| Bot | Severity | Finding | Disposition |
+|---|---|---|---|
+| CodeRabbit | Minor | Pipe-mode `known_names` still held aliases of an evaluator skipped at registration (e.g. `review-alt` of a local `review`), so the hint could suggest a command that does not exist | **Fixed**: `main()` records the names and aliases it actually registers (`evaluator_commands`). Pipe mode suggests only those; anything discovered but not registered is named without a command. Tests `test_alias_without_a_command_is_not_suggested`, `test_registered_alias_is_suggested`. File-mode parity re-verified |

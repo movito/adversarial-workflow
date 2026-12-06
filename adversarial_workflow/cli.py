@@ -2357,8 +2357,9 @@ def _supersession_notice(
         args_after_name: Arguments for the suggested command, as typed after
             the evaluator name (the file argument, plus ``--json`` in pipe mode).
         known_names: Names that can be suggested as ``adversarial <name> ...``.
-        shadowed: Built-in command names that are not evaluator commands, so a
-            replacement with such a name is named but not suggested (pipe mode).
+        shadowed: Installed evaluator names that have no command of their own
+            (shadowed by a built-in command), so a replacement with such a name
+            is named but not suggested (pipe mode).
 
     Returns:
         None when the evaluator is runnable. Otherwise ``(summary, hints)``:
@@ -2378,8 +2379,8 @@ def _supersession_notice(
         hints.append(f"Run instead: adversarial {replacement} {suggested}")
     elif replacement and replacement in shadowed:
         hints.append(
-            f"'{replacement}' is a built-in command, not an evaluator, "
-            "so it cannot be suggested here."
+            f"'{replacement}' is installed but has no evaluator command of its own "
+            "(its name clashes with a built-in command), so no command can be suggested."
         )
     elif replacement:
         hints.append(f"'{replacement}' is not installed in this project.")
@@ -2643,7 +2644,7 @@ def _select_timeout(args, config_to_use):
 
 
 def _run_evaluator_pipe_mode(
-    args, known_names: set[str], static_commands: frozenset[str] = frozenset()
+    args, known_names: set[str], not_commands: frozenset[str] = frozenset()
 ) -> int:
     """Run an evaluator in pipe mode: text in, result on stdout, nothing on disk.
 
@@ -2653,9 +2654,10 @@ def _run_evaluator_pipe_mode(
     A deprecated or retired evaluator is refused (``deprecated_evaluator``)
     before stdin is read and before any model call, unless
     --allow-deprecated was given. ``known_names`` are the evaluator
-    commands that accept pipe-mode arguments, for the suggested replacement
-    command; ``static_commands`` are CLI commands that shadow an evaluator
-    of the same name, so a replacement with such a name is not suggested.
+    commands actually registered (names and aliases), for the suggested
+    replacement command; ``not_commands`` are evaluators that were discovered
+    but have no command (shadowed by a built-in command), so a replacement
+    with such a name is named but not suggested.
     """
     import contextlib
     import io
@@ -2680,9 +2682,7 @@ def _run_evaluator_pipe_mode(
         return report_pipe_error("invalid_arguments", selection_text, json_output=json_output)
 
     suggested_args = [args.file, "--json"] if json_output else [args.file]
-    notice = _supersession_notice(
-        config_to_use, suggested_args, known_names, shadowed=static_commands
-    )
+    notice = _supersession_notice(config_to_use, suggested_args, known_names, shadowed=not_commands)
     if notice is not None and not getattr(args, "allow_deprecated", False):
         summary, hints = notice
         return report_pipe_error(
@@ -3028,6 +3028,7 @@ For more information: https://github.com/movito/adversarial-workflow
         evaluators = BUILTIN_EVALUATORS
 
     registered_configs = set()  # Track by id() to avoid duplicate alias registration
+    evaluator_commands = set()  # Names and aliases actually registered as commands
 
     for name, config in evaluators.items():
         # Skip if name conflicts with static command
@@ -3060,6 +3061,7 @@ For more information: https://github.com/movito/adversarial-workflow
             help=_evaluator_help(config),
             aliases=aliases,
         )
+        evaluator_commands.update([config.name, *aliases])
         eval_parser.add_argument("file", help="File to evaluate, or - to read text from stdin")
         eval_parser.add_argument(
             "--timeout",
@@ -3113,8 +3115,8 @@ For more information: https://github.com/movito/adversarial-workflow
         if args.file == "-" or args.json:
             return _run_evaluator_pipe_mode(
                 args,
-                known_names=set(evaluators) - STATIC_COMMANDS,
-                static_commands=frozenset(STATIC_COMMANDS),
+                known_names=evaluator_commands,
+                not_commands=frozenset(set(evaluators) - evaluator_commands),
             )
 
         if args.source is not None:

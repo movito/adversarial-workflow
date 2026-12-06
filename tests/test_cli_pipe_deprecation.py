@@ -371,7 +371,7 @@ class TestBotRoundOne:
         message = _error(capsys.readouterr().out)["message"]
         assert code == 1
         assert "Run instead" not in message
-        assert "'review' is a built-in command" in message
+        assert "'review' is installed but has no evaluator command" in message
         assert "not installed" not in message
         completion.assert_not_called()
 
@@ -384,3 +384,39 @@ class TestBotRoundOne:
         assert error["code"] == "invalid_arguments"
         assert "'nope' not found" in error["message"]
         completion.assert_not_called()
+
+    def test_alias_without_a_command_is_not_suggested(self, project, capsys):
+        """CodeRabbit round 2: an alias of a shadowed evaluator has no command either."""
+        eval_dir = project / ".adversarial" / "evaluators"
+        (eval_dir / "review.yml").write_text(
+            NEW_YAML.replace("name: new-review", "name: review") + "aliases:\n  - review-alt\n",
+            encoding="utf-8",
+        )
+        (eval_dir / "old-review.yml").write_text(
+            OLD_YAML.replace("replaced_by: new-review", "replaced_by: review-alt"),
+            encoding="utf-8",
+        )
+        with patch(COMPLETION) as completion:
+            code = _run(["old-review", "-", "--json"])
+
+        message = _error(capsys.readouterr().out)["message"]
+        assert code == 1
+        assert "Run instead" not in message
+        assert "'review-alt' is installed but has no evaluator command" in message
+        completion.assert_not_called()
+
+    def test_registered_alias_is_suggested(self, project, capsys):
+        (project / ".adversarial" / "evaluators" / "old-review.yml").write_text(
+            OLD_YAML.replace("replaced_by: new-review", "replaced_by: oldrev-x"),
+            encoding="utf-8",
+        )
+        (project / ".adversarial" / "evaluators" / "new-review.yml").write_text(
+            NEW_YAML + "aliases:\n  - oldrev-x\n", encoding="utf-8"
+        )
+        with patch(COMPLETION):
+            _run(["old-review", "-", "--json"])
+
+        assert (
+            "Run instead: adversarial oldrev-x - --json"
+            in _error(capsys.readouterr().out)["message"]
+        )
